@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "site": {
+    "title": "分子点群实验室 · Point Group Lab",
+    "mainPage": "point-group-lab.html",
+    "canonicalUrl": "https://workbuddy.link/p/QiRZOJ6wZebOy30d31CA4Y",
+    "description": "27 个点群 / 71 个分子的 3D 交互教学页"
+  },
+  "clarity": {
+    "enabled": true,
+    "projectId": "",
+    "pageTag": "point-group-lab"
+  },
+  "githubPages": {
+    "owner": "neolxf",
+    "repo": "neolxf.github.io",
+    "branch": "main",
+    "baseUrl": "https://neolxf.github.io/",
+    "siteDir": "site"
+  },
+  "shortLinks": {
+    "provider": "vgd",
+    "fallbacks": [
+      "spoo",
+      "dagd"
+    ],
+    "qr": {
+      "dir": "assets/qr",
+      "boxSize": 12,
+      "border": 2,
+      "fill": "#111827",
+      "back": "#ffffff"
+    },
+    "channels": [
+      {
+        "id": "wechat-class",
+        "label": "课堂 / 班级群",
+        "note": "PPT 末页二维码、课堂现场扫码",
+        "target": "",
+        "shortUrl": "https://v.gd/yNsEJN"
+      },
+      {
+        "id": "course-platform",
+        "label": "课程平台（学习通 / 雨课堂）",
+        "note": "作为课程拓展资源外链发布",
+        "target": "",
+        "shortUrl": "https://v.gd/vPLhge"
+      },
+      {
+        "id": "colleagues",
+        "label": "教研室 / 同事",
+        "note": "教研分享、同行试用",
+        "target": "",
+        "shortUrl": "https://v.gd/blLCrq"
+      },
+      {
+        "id": "social",
+        "label": "知乎 / 小红书 / 公众号",
+        "note": "科普内容配图与文末入口",
+        "target": "",
+        "shortUrl": "https://v.gd/fGLLbn"
+      },
+      {
+        "id": "mirror-github",
+        "label": "GitHub Pages 镜像（备用）",
+        "note": "海外访问或主链接异常时的备用入口",
+        "target": "https://neolxf.github.io/",
+        "shortUrl": "https://v.gd/enWvgL"
+      }
+    ],
+    "channelParam": "ch"
+  }
+}
