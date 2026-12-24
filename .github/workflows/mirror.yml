@@ -54,5 +54,15 @@ jobs:
             echo "No changes to commit"
           else
             git commit -m "chore: sync mirror site"
-            git push
+            # 其他写入（手动提交 / 并发构建）可能已推进远端，先 rebase 再推；被抢先则重试
+            for i in 1 2 3; do
+              git pull --rebase --autostash origin "${GITHUB_REF_NAME:-main}" || true
+              if git push; then
+                exit 0
+              fi
+              echo "push 被拒，第 $i 次重试…"
+              sleep 5
+            done
+            echo "push 重试 3 次仍失败" >&2
+            exit 1
           fi
