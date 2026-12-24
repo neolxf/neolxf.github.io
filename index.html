@@ -1,11 +1,10 @@
 <!DOCTYPE html>
-<html data-page-node-id="SBi38wjufGPdYDgBq6JHTw" lang="zh-CN">
-<head data-page-node-id="H3xWCsWYGpRS4xaesL89xo">
-<script data-page-node-id="28raBQLWFKc5QQT2bTeLAu" src="/page/page_comm/inject.js"></script>
-<meta data-page-node-id="NeyimmmP8hrBVTo2eeQNV9" charset="UTF-8">
-<meta data-page-node-id="ayR1g0TXpe5UsYclXkujCy" content="width=device-width,initial-scale=1" name="viewport">
-<title data-page-node-id="sIMKipzOL36ZXBWTRLiWNi" data-pnid-children="nRPNGdBF5cawkEbfBt0ztR">分子点群实验室 · Point Group Lab</title>
-<style data-page-node-id="szJ0ygXYjCf0FX0tpg8JjA" data-pnid-children="vfFrfIDiiVqmkNRrIY2gRZ">
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta content="width=device-width,initial-scale=1" name="viewport">
+<title>分子点群实验室 · Point Group Lab</title>
+<style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{
   --bg:#eaeef5;
@@ -335,8 +334,8 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
   .wiz-q{font-size:14px}
 }
 </style>
-<!--pnid:slaFSTkgrqlgX6ZLXfSoYw--><!-- clarity:begin -->
-<script data-page-node-id="FN0u7NzD5h4S9IDE9xkrcO" data-pnid-children="BY2yhQRYb3aWHYzIl1nu2D">
+<!-- clarity:begin -->
+<script>
 /* Microsoft Clarity —— 项目 ID 由 config/distribution.json 在构建时注入，源码中不硬编码 */
 (function(){
   var id = "__CLARITY_PROJECT_ID__";
@@ -351,67 +350,67 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
   window.clarity("set","app","point-group-lab");
 })();
 </script>
-<!--pnid:C7SR5JI89MzeHL79EiFc7g--><!-- clarity:end -->
+<!-- clarity:end -->
 </head>
-<body data-page-node-id="bHBm8gCR7dt8SQRN97vTtK">
-<div data-page-node-id="ADC6bDexCzakuB4v5ykyyQ" class="app">
-  <header data-page-node-id="wHJu3H5pMqRvI5oY5VS8Wt" class="topbar">
-    <div data-page-node-id="XOxadsmwxv2JSWujKEnGxR" class="brand">
-      <div data-page-node-id="eRh2iaPVgpBRP1bBxa7Ut3" class="mark"><!--pnid:OZ61O0EiCQelGXwYfkXgut-->PG</div>
-      <div data-page-node-id="mvopLcRmWN8EKsrWRHR70C">
-        <h1 data-page-node-id="47FvSVT2B1kJbIYoQByTD7"><!--pnid:jNiMHs2T4H428QWDmbx6fD-->分子点群实验室</h1>
-        <p data-page-node-id="kvdzYFL5xLw1YBeeKY8jeO"><!--pnid:iM2PZ8pgwazOz6sK0y9rz2-->Molecular Point Group Lab · 对称元素 · 对称操作 · 点群判定</p>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">PG</div>
+      <div>
+        <h1>分子点群实验室</h1>
+        <p>Molecular Point Group Lab · 对称元素 · 对称操作 · 点群判定</p>
       </div>
     </div>
-    <div data-page-node-id="PU3ftBQtQiVSUS9xZNFxTg" class="topbar-actions">
-      <button data-page-node-id="IgtKJF8V6aRyMDRxuLZYOX" class="btn" id="btnWizard"><!--pnid:x4pgFizvCNZEDqRsCU1dRe-->判定向导</button>
-      <button data-page-node-id="8igF0PjdGGqwqr4KiFFjIt" class="btn" id="btnAbout"><!--pnid:SJtMNsggKn5gFJiOgJWXP7-->关于</button>
+    <div class="topbar-actions">
+      <button class="btn" id="btnWizard">判定向导</button>
+      <button class="btn" id="btnAbout">关于</button>
     </div>
   </header>
 
-  <main data-page-node-id="i8kMc1gbM7zypzZOLuw4RY" class="body">
-    <aside data-page-node-id="5BToC6jJUPJJWjlFHYL4KY" class="pane pane-left">
-      <div data-page-node-id="aAquStjdpExGeHT9xcBWml" class="pane-head"><h2 data-page-node-id="eYCHlF8R1jFQVk9fYxnhiM"><!--pnid:8ABGsysa5qiJKR4GywyQaC-->点群索引</h2><span data-page-node-id="apz1IJ1vURcxmqxtuA4rNL" class="hint" id="molCount"></span></div>
-      <div data-page-node-id="C4Cd5PWgDfFeVwOcfxPGHd" class="pane-scroll" id="catalog"></div>
+  <main class="body">
+    <aside class="pane pane-left">
+      <div class="pane-head"><h2>点群索引</h2><span class="hint" id="molCount"></span></div>
+      <div class="pane-scroll" id="catalog"></div>
     </aside>
 
-    <section data-page-node-id="yPYRCu196ME5q8TPap3p4Y" class="stage">
-      <canvas data-page-node-id="5lo3ofG4uljqDesx3SDw0V" id="view"></canvas>
-      <div data-page-node-id="HkE3LAr6kj2eoWcdsqTRXV" class="stage-hud">
-        <div data-page-node-id="mp4taWFtVOW8PFrdl8oSs7" class="hud-left">
-          <span data-page-node-id="Osw4A8Dgw8D7NwIQsMqC72" class="chip chip-pg" id="hudPg"><!--pnid:PF84LjEZwUlkKkMuDGMc98-->—</span>
-          <span data-page-node-id="EbZBzPKr1rLZd05QyizGeb" id="hudName"><!--pnid:RlJhiiBaeIO6UcPlfCZR8W-->—</span>
+    <section class="stage">
+      <canvas id="view"></canvas>
+      <div class="stage-hud">
+        <div class="hud-left">
+          <span class="chip chip-pg" id="hudPg">—</span>
+          <span id="hudName">—</span>
         </div>
-        <div data-page-node-id="xbZJWm7cQKosX1GJkYLnH3" class="hud-right">
-          <button data-page-node-id="xba6rwnlpFNSOWTpq9oQYk" class="icon-btn" id="btnSpin" title="自动旋转"><!--pnid:h32gMwRyvNbvQ4haDutqqI-->⟳</button>
-          <button data-page-node-id="eUX7wM7pwbEOwSv0TpXXDV" class="icon-btn" id="btnReset" title="重置视角"><!--pnid:XT8BjGRViiQtiAr4eGFbpn-->⌖</button>
+        <div class="hud-right">
+          <button class="icon-btn" id="btnSpin" title="自动旋转">⟳</button>
+          <button class="icon-btn" id="btnReset" title="重置视角">⌖</button>
         </div>
       </div>
-      <div data-page-node-id="zW98zogVgC0QLMadhh8Pqm" class="stage-foot">
-        <div data-page-node-id="l2OeJyYcZswHNfBVfZU6mL" class="foot-note" id="footNote"><!--pnid:yaBzof6kB6NBVUKlA0Yh0n-->拖动旋转 · 滚轮缩放 · 双击复位 · 点击右侧元素高亮</div>
-        <div data-page-node-id="M6jNOxdBkFYum1mt6eHctS" class="pg-mark" id="pgMark"><!--pnid:taLlyWHNekF87YlcqwyfiF-->—</div>
+      <div class="stage-foot">
+        <div class="foot-note" id="footNote">拖动旋转 · 滚轮缩放 · 双击复位 · 点击右侧元素高亮</div>
+        <div class="pg-mark" id="pgMark">—</div>
       </div>
     </section>
 
-    <aside data-page-node-id="OaEaAOEUKanvnQmpXQRRnr" class="pane pane-right">
-      <div data-page-node-id="ByrfqiGcggDca0en3vlHSp" class="pane-scroll" style="padding:0">
-        <div data-page-node-id="H82BXoaQh9hR5St42FtTDA" class="sec">
-          <div data-page-node-id="7iwvRPFRjL1jBtuQIw8NWe" class="mol-title" id="molTitle"><!--pnid:8ID4nAcjXFlva0Wh2fJACk-->—</div>
-          <div data-page-node-id="pmgPsj3ySgef9iMGpDmNE0" class="mol-sub" id="molSub"></div>
-          <div data-page-node-id="nqZ1WU237HeUCCtFyr4dDC" class="pg-badge" id="pgBadge"><!--pnid:Kz6iJwTdpCaXv4D1v8cUWe-->—</div>
-          <p data-page-node-id="z9L2mNTrIAQQWFoIagqUIM" class="mol-note" id="molNote"></p>
-          <div data-page-node-id="Sw5VusN61Bf8i1tk4nOYQh" class="sym-tags" id="symTags"></div>
-          <div data-page-node-id="MXYz2uKDzCQ6okKwXoTPDr" id="sibBox"></div>
+    <aside class="pane pane-right">
+      <div class="pane-scroll" style="padding:0">
+        <div class="sec">
+          <div class="mol-title" id="molTitle">—</div>
+          <div class="mol-sub" id="molSub"></div>
+          <div class="pg-badge" id="pgBadge">—</div>
+          <p class="mol-note" id="molNote"></p>
+          <div class="sym-tags" id="symTags"></div>
+          <div id="sibBox"></div>
         </div>
-        <div data-page-node-id="qYSkylkjYX6zC5u2o67Vvo" class="sec">
-          <h3 data-page-node-id="VkBB32lNob01SQtCK2jZoU" class="sec-t"><!--pnid:WkV5ESx0pUO31Orbdzfk1s-->对称元素 <span data-page-node-id="f5mJWEs9STZJbrhYZir3KD" class="ln"></span>
-            <span data-page-node-id="YYa8AY21CcnhYdcMi6I4jn" style="font-size:10px; color:var(--ink3); text-transform:none; letter-spacing:0"><!--pnid:uMhKE4HoBcNVN1q15NgPyD-->点击行高亮</span>
+        <div class="sec">
+          <h3 class="sec-t">对称元素 <span class="ln"></span>
+            <span style="font-size:10px; color:var(--ink3); text-transform:none; letter-spacing:0">点击行高亮</span>
           </h3>
-          <div data-page-node-id="dr7AO1qiKlYkcwp1wJRu62" id="symList"></div>
-          <div data-page-node-id="DdPO7qrr61vEGweCkcgqZl" class="result" id="opResult"></div>
-          <div data-page-node-id="HdqKHldfwF4PKCGNHyByuV" class="tip" id="opTip">
-            <b data-page-node-id="qzm0WLcYbhFYQjzgUGcdw8"><!--pnid:Fj3dOtIyk3clzZSx0ru6yz-->▶ 播放对称操作</b><!--pnid:QVmXqrXZS3geovZG8RCh0r-->
-            分子会复制一份，沿<b data-page-node-id="FOD9Qt7Exzl1mGH43TyXe4"><!--pnid:PQTSXp9mpA6Ym3itQtPQvB-->真实的变换路径</b><!--pnid:o9Z1GNZa3OMObBcZj8w3NB-->移动到操作后的方位，
+          <div id="symList"></div>
+          <div class="result" id="opResult"></div>
+          <div class="tip" id="opTip">
+            <b>▶ 播放对称操作</b>
+            分子会复制一份，沿<b>真实的变换路径</b>移动到操作后的方位，
             然后自动检验它与原结构是否完全重合。
           </div>
         </div>
@@ -420,53 +419,53 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
   </main>
 </div>
 
-<div data-page-node-id="oyiNhNP8NXuHldhPQtaM1z" class="modal" id="modalWizard">
-  <div data-page-node-id="4JofKi2ZDqnuUzIEw9ywfL" class="sheet">
-    <div data-page-node-id="Bp4e1cFl08kPc1cfTSrOWb" class="sheet-head">
-      <h3 data-page-node-id="HgmZwCAh8DvsPO4bArEAtD"><!--pnid:18fapMWmSZ6Jq9oYZ43oHR-->点群判定向导</h3>
-      <button data-page-node-id="dLDDpm8abSNCyXTwqT9yRc" class="x" data-close><!--pnid:98cJm9lPcR3e1eThsyQHPM-->✕</button>
+<div class="modal" id="modalWizard">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h3>点群判定向导</h3>
+      <button class="x" data-close>✕</button>
     </div>
-    <div data-page-node-id="5pg63R8SviVKRKmh2I5fAY" class="sheet-body" id="wizBody"></div>
+    <div class="sheet-body" id="wizBody"></div>
   </div>
 </div>
 
-<div data-page-node-id="fc2akIog6B1FrdsQ1CMMpt" class="modal" id="modalAbout">
-  <div data-page-node-id="ULJ7e2N24pnFeESaoKiGUy" class="sheet" style="width:min(560px,100%)">
-    <div data-page-node-id="x5p57b4x9bbvYKgVaiHYWL" class="sheet-head">
-      <h3 data-page-node-id="GTseQfrNUXEaVaICqvyObd"><!--pnid:owqZc4MUFH6fckOXueArsW-->关于本页</h3>
-      <button data-page-node-id="DFzLcITRbFmB8oCZCIhjIE" class="x" data-close><!--pnid:uBd3tra0t9OAuaMSwwU6Q7-->✕</button>
+<div class="modal" id="modalAbout">
+  <div class="sheet" style="width:min(560px,100%)">
+    <div class="sheet-head">
+      <h3>关于本页</h3>
+      <button class="x" data-close>✕</button>
     </div>
-    <div data-page-node-id="8tCkxNCbEl1wN8GPADVGFZ" class="sheet-body">
-      <div data-page-node-id="JmllRvIjacBtTydmqM8mZq" class="about-grid">
-        <div data-page-node-id="CXH0nPsUwL5K7gbYnlQY76">
-          <h4 data-page-node-id="Nm4nCMUodIsP8v1j4XFjzp"><!--pnid:mz03hYUesA4gnyazGdmczS-->这是什么</h4>
-          <p data-page-node-id="qdSUdJuRhRs8HNue2VYw4p"><!--pnid:5RRk4QkanHwl8mfsbnWnPl-->一个纯前端、零依赖的分子点群教学可视化工具。所有分子几何由程序化坐标生成，对称操作使用真实的旋转矩阵（Rodrigues 公式）、镜面反射与中心反演计算，并对操作结果做重合度验证。</p>
+    <div class="sheet-body">
+      <div class="about-grid">
+        <div>
+          <h4>这是什么</h4>
+          <p>一个纯前端、零依赖的分子点群教学可视化工具。所有分子几何由程序化坐标生成，对称操作使用真实的旋转矩阵（Rodrigues 公式）、镜面反射与中心反演计算，并对操作结果做重合度验证。</p>
         </div>
-        <div data-page-node-id="jbNN4EAe0naC9dRFWDEW8R">
-          <h4 data-page-node-id="3vjxoY3T54lDRD8MAVZig0"><!--pnid:bMsfK0illtOwJe59rk3niH-->对称元素怎么来的</h4>
-          <p data-page-node-id="Zk2raOrvM38HYCDg5VLSXP"><!--pnid:xMQTm7oUgWRadqKgA2KTLJ-->不靠手工标。<b data-page-node-id="uNmRr7n5idptDaaMiJHsuK"><!--pnid:4KaO7kbp1okwXIMCoRcv21-->每个分子的对称元素都由几何反推得出</b><!--pnid:GtECzyirQSt5DxHxojwI9z-->：从原子坐标生成候选方向（原子位置、原子两两的和/差/中点、体对角与环心方向），逐一用全部原子做「变换后最近同类原子」偏差检验，偏差 &lt; 0.02 Å 才收录。因此苯会给出完整的 <b data-page-node-id="wy6XLp8ebK4paO6xXxhDjD"><!--pnid:6MjWMruFJiuQi7uxxd4ljg-->C₆ · 6C₂ · 7σ · i</b><!--pnid:l4Tl0V3nn2Hf8oxWOLKWUt-->，C₆₀ 给出 <b data-page-node-id="EAZHCDAVFNr5mCa5moRZZv"><!--pnid:HZSkTiU3BPDlz9QVfSV2Pq-->6C₅ · 10C₃ · 15C₂ · 15σ · i</b><!--pnid:yrRlLzwpjYZR5U6nqQqqF0-->——既不会漏，也不会凭空多出元素。唯一的例外是<b data-page-node-id="v0xRWqXjg4W8YrpB0bJ1YO"><!--pnid:ylhRKL5xORDEJ9yvcBkyOw-->直线型分子</b><!--pnid:gZwipZicyMIS5zZxEXOz7e-->：对称元素有无穷多个，没法逐个检验，直接按课本写法记为 C<sub data-page-node-id="QOQbPJd5zV7D2KRnSjouNT"><!--pnid:WYunQOKsgayDU6zyybgU6Z-->∞</sub><!--pnid:G6jsekmFl8R9od1M4pqygb--> · ∞σ<sub data-page-node-id="Cy17R1606ZZWr79ZR8tNIz"><!--pnid:fN1qUqGSC5UhRARY1TymBQ-->v</sub><!--pnid:yKDbbWr83Kpz76CN1NoNis-->（D<sub data-page-node-id="wwRLhEQNQX4teWFuaCKfKM"><!--pnid:UjpMzK6RNmU8Qp2SnLp0wy-->∞</sub><!--pnid:gCUuoWLcHmdbnAd4v2axi5-->h 再加 ∞C₂ · σh · i），镜面只画 1 个代表。</p>
+        <div>
+          <h4>对称元素怎么来的</h4>
+          <p>不靠手工标。<b>每个分子的对称元素都由几何反推得出</b>：从原子坐标生成候选方向（原子位置、原子两两的和/差/中点、体对角与环心方向），逐一用全部原子做「变换后最近同类原子」偏差检验，偏差 &lt; 0.02 Å 才收录。因此苯会给出完整的 <b>C₆ · 6C₂ · 7σ · i</b>，C₆₀ 给出 <b>6C₅ · 10C₃ · 15C₂ · 15σ · i</b>——既不会漏，也不会凭空多出元素。唯一的例外是<b>直线型分子</b>：对称元素有无穷多个，没法逐个检验，直接按课本写法记为 C<sub>∞</sub> · ∞σ<sub>v</sub>（D<sub>∞</sub>h 再加 ∞C₂ · σh · i），镜面只画 1 个代表。</p>
         </div>
-        <div data-page-node-id="MxGNoVEgO9J9hXYLAqSH6J">
-          <h4 data-page-node-id="53f1FAPct5ozYI240mz2Qj"><!--pnid:cFvQGm7VTeenq3TLPH823W-->怎么用</h4>
-          <p data-page-node-id="khvUrQyBBhsHHF4VCZpyjS"><!--pnid:d0WsBe3IzQJfLgW1ojRbyK-->左侧按族浏览：每个点群下面直接排着该组的<b data-page-node-id="ilwVwAXxZohWJYnwOmbTtE"><!--pnid:TrgjTH0Uu7FerfndYIlhKv-->全部分子胶囊</b><!--pnid:TGaFFuq0lyf9HNZSZqcpxr-->，点一下就切换，不用再绕道右侧；点群行本身则载入组内第一个分子。中间拖动查看立体结构 → 右侧点击任一对称元素高亮显示（同类元素会一起亮），按 <code data-page-node-id="BuzurK7OSKDNufHnmZM81w" data-pnid-children="8ZhIuShHFdos00wlctYE1q">▶</code><!--pnid:vUjplXaxe7YZuxMqRyaLd3--> 播放该对称操作：分子会复制一份，沿真实变换路径移动到操作后的位置，并给出与原始结构的最大偏差。</p>
-          <p data-page-node-id="UK86b0gsb90W24YsnXEQVk"><!--pnid:0rQ5vyZ7m9Bns5YA8Cj7AJ-->镜面超过 7 张时会自动只画 4 张均匀分布的代表，避免叠成一片雾；点击对应的行即可看全部。</p>
+        <div>
+          <h4>怎么用</h4>
+          <p>左侧按族浏览：每个点群下面直接排着该组的<b>全部分子胶囊</b>，点一下就切换，不用再绕道右侧；点群行本身则载入组内第一个分子。中间拖动查看立体结构 → 右侧点击任一对称元素高亮显示（同类元素会一起亮），按 <code>▶</code> 播放该对称操作：分子会复制一份，沿真实变换路径移动到操作后的位置，并给出与原始结构的最大偏差。</p>
+          <p>镜面超过 7 张时会自动只画 4 张均匀分布的代表，避免叠成一片雾；点击对应的行即可看全部。</p>
         </div>
-        <div data-page-node-id="qRI4wiLOHOpuUgu7W1Uhwz">
-          <h4 data-page-node-id="VFIOOqBS0hbK73UmIrQA7O"><!--pnid:9IDHK5ECUobFyAKsaHsbE1-->判定向导</h4>
-          <p data-page-node-id="jcyQG7VIqhpfgcomplDxId"><!--pnid:feoJBvO7yhhqXKEvuaHtxd-->按《结构化学》标准流程逐级提问：线性 → 多重高阶轴 → 最高次主轴 → 是否有 n 个 C₂⊥Cn → σh / σv / σd，最终给出点群并直达对应模型。</p>
+        <div>
+          <h4>判定向导</h4>
+          <p>按《结构化学》标准流程逐级提问：线性 → 多重高阶轴 → 最高次主轴 → 是否有 n 个 C₂⊥Cn → σh / σv / σd，最终给出点群并直达对应模型。</p>
         </div>
-        <div data-page-node-id="nGb7QnT6WpSRK0WCN76BQQ">
-          <h4 data-page-node-id="tcc0wScT71P70OKtUJ6bWb"><!--pnid:LFutAWxeUgRREp4inVKMwO-->说明</h4>
-          <p data-page-node-id="IvotzeAqURofmviwgZ0ALO"><!--pnid:r34oG1OcAcPnRbuVpI1kzT-->目前收录 <b data-page-node-id="lRCaEING84w9o0dgUB2Ro0"><!--pnid:Stvhlrt3OOMItpEwy2rBBC-->71 个分子、27 个点群</b><!--pnid:0ZXGOvligSPDuHkd7eZRwj-->，案例全部取自《结构化学》第四章「分子的对称性」课件。C<sub data-page-node-id="iIMxuz7nJls30UBDmetr9b"><!--pnid:Hz6Znj7kkhHx905J1BRuub-->n</sub><!--pnid:IujzLcz0rreldBxTZFOmD1-->v 族与 D<sub data-page-node-id="pevtUPkMUXIAhhFzQsjhb4"><!--pnid:kFH2Ez4CIrE1Vjf5pQMxFH-->n</sub><!--pnid:XJhaWTQ7l0JamJMcQTc8Z6-->h 族是课件案例最密集的两族，收录也最全 —— C<sub data-page-node-id="25jHdQG3Dc45gcpufL92Uj"><!--pnid:kNQpGwhZGn0IAWfU16zNMd-->2</sub><!--pnid:Xk3OjPyMSRP9uKHnRFdUN0-->v 13 个（H₂O、SO₂、NO₂、HCHO、丙酮、呋喃、吡啶、4-氯吡啶、氯苯、环戊烯、顺式丁二烯、二氯甲烷、船式环己烷）、C<sub data-page-node-id="6tOhXwANc3VwP1R2Hyrcll"><!--pnid:xhgpFuFchF70dilAFSjrqK-->3</sub><!--pnid:tYh5DKWL3DGWfzw1Se4gDM-->v 5 个（NH₃、CHCl₃、三聚甲醛、一氯甲烷、奎宁环）、C<sub data-page-node-id="KpXnRjJ1CtTOc0HL0BlmZf"><!--pnid:Z83nQtSIUf7TrO1aV3gJH8-->4</sub><!--pnid:2sMYifLEEfqgxofF02P1t0-->v 3 个（IF₅、SF₅Cl、B₅H₉）、C<sub data-page-node-id="bzWm8WNKotux0yFLKQCStW"><!--pnid:e7dqVGDh1x7QJ9ASvzukLm-->5</sub><!--pnid:OddRMO5xHC0Loirg8VyXxG-->v 1 个；D<sub data-page-node-id="J8IUU6jw1sLspxemn9zDEj"><!--pnid:Y8HHDSzBLCJvFxiSXuDWgt-->2</sub><!--pnid:1L0tKvQQQE310L34sRATCo-->h 6 个（乙烯、萘、对二氯苯、对苯醌、草酸根、吡嗪）、D<sub data-page-node-id="ItPnYPiVHiJ1cHnu3M2JRB"><!--pnid:yHLdf9h0UNxz3T6ETfS1n8-->3</sub><!--pnid:pHUANfqE5SJlXmFPaVVTbC-->h 5 个（BF₃、PCl₅、环丙烷、重叠式乙烷、三乙烯二胺）、D<sub data-page-node-id="bUTmcVi58hQzm3HZyy0v35"><!--pnid:guD5ZL9AnXfEXlNXY0a2tQ-->4</sub><!--pnid:Yv93lL0G2v2MOHT5Poao3t-->h 2 个（XeF₄、[PtCl₄]²⁻）、D<sub data-page-node-id="LOSVP74Y89y2i5fwLAi9D9"><!--pnid:1yuRhbu9OiGJlCCK5hWtVa-->5</sub><!--pnid:Dj1tqDGdzJwsj3Y349jBMr-->h 与 D<sub data-page-node-id="sO6KTEmBjiBrXFjqcdkTB7"><!--pnid:lzAqRV3qc59D9C0AohSXRB-->6</sub><!--pnid:40dIX2OxAf4AWsXp5GkSJs-->h 各有代表（二茂铁、苯）。直线型分子单独成组：<b data-page-node-id="KSBAYer8RsZFBeovhqAdMr"><!--pnid:iBFfSczIsiyiPZWEuBk7bk-->C<sub data-page-node-id="zlmxpq3WLWOf8Hdd9es6xa"><!--pnid:SLBQBsG07p6RLhGO87iEnh-->∞</sub><!--pnid:CpjvXt9lox3m7dzOEXrs71-->v 5 个</b><!--pnid:H0oE6rl08XTz8eSc6sBwEL-->（HCl、CO、HCN、N₂O、COS）、<b data-page-node-id="vs42xMmN6Zksee8NfnLEzh"><!--pnid:nVFT9Cl2qC91myUIQkXC3G-->D<sub data-page-node-id="qWkqZcs5nmANBCKKhzWpdO"><!--pnid:cKBS15l6Ik4ES0YJtzrAcz-->∞</sub><!--pnid:rCCIlhD1HQ71eFt1lLSZOl-->h 8 个</b><!--pnid:n2toLif6zcp9HKZii3G0GW-->（H₂、N₂、C₂H₂、CO₂、CS₂、XeF₂、I₃⁻、[Ag(CN)₂]⁻）—— 这两族只差一个反演中心 i。此外还有 SF₆、立方烷、C₆₀、椅式环己烷、丙二烯、环八硫等。</p>
-          <p data-page-node-id="p6wAZ92KMnSOcBoRJZw4xs"><!--pnid:1KEkCyxlFBt0NWrFxMhA3x-->分子坐标为教学示意构型，键长键角取自常见实验值并做对称化处理，用于演示点群归属，不作为量化计算输入。</p>
-          <p data-page-node-id="0NECH5mJdNIm5VLoZazuTD"><b data-page-node-id="dZxUPfnKxEBlc2mOSM6NhY"><!--pnid:G0SFBEtVdB9MEhYXMe3Rwm-->访问统计</b><!--pnid:jYYub2oGsCRQpsB23bwhvF-->：本页接入 Microsoft Clarity 匿名行为统计（点击、滚动与页面热力图），用于了解哪些分子和对称操作最常被查看；不收集姓名、学号等个人信息，也不含登录功能。</p>
+        <div>
+          <h4>说明</h4>
+          <p>目前收录 <b>71 个分子、27 个点群</b>，案例全部取自《结构化学》第四章「分子的对称性」课件。C<sub>n</sub>v 族与 D<sub>n</sub>h 族是课件案例最密集的两族，收录也最全 —— C<sub>2</sub>v 13 个（H₂O、SO₂、NO₂、HCHO、丙酮、呋喃、吡啶、4-氯吡啶、氯苯、环戊烯、顺式丁二烯、二氯甲烷、船式环己烷）、C<sub>3</sub>v 5 个（NH₃、CHCl₃、三聚甲醛、一氯甲烷、奎宁环）、C<sub>4</sub>v 3 个（IF₅、SF₅Cl、B₅H₉）、C<sub>5</sub>v 1 个；D<sub>2</sub>h 6 个（乙烯、萘、对二氯苯、对苯醌、草酸根、吡嗪）、D<sub>3</sub>h 5 个（BF₃、PCl₅、环丙烷、重叠式乙烷、三乙烯二胺）、D<sub>4</sub>h 2 个（XeF₄、[PtCl₄]²⁻）、D<sub>5</sub>h 与 D<sub>6</sub>h 各有代表（二茂铁、苯）。直线型分子单独成组：<b>C<sub>∞</sub>v 5 个</b>（HCl、CO、HCN、N₂O、COS）、<b>D<sub>∞</sub>h 8 个</b>（H₂、N₂、C₂H₂、CO₂、CS₂、XeF₂、I₃⁻、[Ag(CN)₂]⁻）—— 这两族只差一个反演中心 i。此外还有 SF₆、立方烷、C₆₀、椅式环己烷、丙二烯、环八硫等。</p>
+          <p>分子坐标为教学示意构型，键长键角取自常见实验值并做对称化处理，用于演示点群归属，不作为量化计算输入。</p>
+          <p><b>访问统计</b>：本页接入 Microsoft Clarity 匿名行为统计（点击、滚动与页面热力图），用于了解哪些分子和对称操作最常被查看；不收集姓名、学号等个人信息，也不含登录功能。</p>
         </div>
       </div>
     </div>
   </div>
 </div>
 
-<script data-page-node-id="Fmfe1G7bQK6pCN19dssWGm" data-pnid-children="aLCDJGKzwct0dW8HRFzT0m">
+<script>
 "use strict";
 /* ============================================================
    0. 基础数学
