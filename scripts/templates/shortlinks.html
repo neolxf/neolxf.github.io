@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>短链分发中心 · {{TITLE}}</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#eaeef5;
+  --panel:#ffffff;
+  --ink:#151a21;
+  --ink2:#525c6b;
+  --ink3:#8a94a4;
+  --line:#e0e6ef;
+  --brand:#3b52d4;
+  --brand-soft:#eceffe;
+  --ok:#0f9d63;
+  --shadow:0 1px 2px rgba(20,30,55,.04),0 8px 24px -12px rgba(20,30,55,.12);
+}
+html,body{margin:0;padding:0}
+body{
+  font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+  color:var(--ink);
+  background:radial-gradient(1200px 600px at 50% -20%,#fbfcfe 0%,transparent 55%),var(--bg);
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--brand);text-decoration:none}
+a:hover{text-decoration:underline}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+
+.wrap{max-width:1160px;margin:0 auto;padding:28px 20px 56px}
+
+/* ---------- 顶部 ---------- */
+.hero{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
+.hero h1{font-size:22px;margin:0 0 6px;letter-spacing:.2px}
+.hero .sub{margin:0;color:var(--ink2);font-size:13px}
+.hero .sub b{color:var(--ink)}
+.hero-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  height:32px;padding:0 12px;border-radius:8px;font-size:12.5px;font-weight:560;
+  border:1px solid var(--line);background:#fff;color:var(--ink2);
+  transition:.14s;white-space:nowrap;
+}
+.btn:hover{border-color:#c9d3e4;color:var(--ink);text-decoration:none}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:#3147c2;color:#fff}
+.btn.copy{height:26px;padding:0 9px;font-size:11.5px;border-radius:6px}
+
+/* ---------- 概览条 ---------- */
+.summary{
+  display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:12px 16px;margin-bottom:18px;box-shadow:var(--shadow);font-size:12.5px;color:var(--ink2);
+}
+.summary b{color:var(--ink)}
+.summary code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;color:var(--ink);word-break:break-all}
+
+/* ---------- 卡片网格 ---------- */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px;
+}
+.card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.card-top h3{margin:0;font-size:15px;letter-spacing:.1px}
+.card-top .note{margin:3px 0 0;color:var(--ink3);font-size:12px}
+.tag{
+  flex:0 0 auto;font-size:11px;color:var(--brand);background:var(--brand-soft);
+  border-radius:999px;padding:2px 8px;font-weight:600;
+}
+.qr-box{
+  display:flex;align-items:center;justify-content:center;
+  background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;
+}
+.qr{display:block;width:200px;height:200px;image-rendering:pixelated}
+
+.meta{margin:0;display:flex;flex-direction:column;gap:7px}
+.row{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:start}
+.row dt{color:var(--ink3);font-size:12px;padding-top:2px}
+.row dd{margin:0;display:flex;align-items:flex-start;gap:6px;min-width:0}
+.url{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;line-height:1.5;word-break:break-all}
+.url.target{color:var(--ink2)}
+.url.target:hover{color:var(--brand)}
+
+.actions{display:flex;gap:8px;margin-top:auto}
+.actions .btn.primary{flex:1}
+
+.foot{margin-top:26px;color:var(--ink3);font-size:12px;line-height:1.7}
+.foot code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px;color:var(--ink2)}
+
+/* ---------- 提示条 ---------- */
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);
+  background:#151a21;color:#fff;font-size:12.5px;padding:8px 14px;border-radius:999px;
+  opacity:0;pointer-events:none;transition:.2s;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.18);
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:560px){
+  .wrap{padding:18px 12px 44px}
+  .hero h1{font-size:19px}
+  .grid{grid-template-columns:1fr}
+  .qr{width:180px;height:180px}
+}
+
+/* ---------- 打印 / 导出 PDF：只留二维码卡片 ---------- */
+@media print{
+  body{background:#fff}
+  .wrap{max-width:none;padding:0}
+  .hero-actions,.summary,.foot,.toast,.btn.copy,.actions,.tag{display:none !important}
+  .hero{margin-bottom:12px}
+  .grid{grid-template-columns:1fr 1fr;gap:14px}
+  .card{box-shadow:none;break-inside:avoid;page-break-inside:avoid}
+  .url{color:#000}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <h1>短链分发中心</h1>
+      <p class="sub">{{TITLE}} · 共 <b>{{CHANNEL_COUNT}}</b> 个渠道，每个短链对应一张二维码 PNG</p>
+    </div>
+    <div class="hero-actions">
+      <a class="btn" href="{{HOME_HREF}}">打开教学页</a>
+      <button type="button" class="btn" id="btnPrint">打印 / 导出 PDF</button>
+    </div>
+  </header>
+
+  <div class="summary">
+    <span>主链接 <code>{{CANONICAL_URL}}</code></span>
+    <span>GitHub Pages 镜像 <code>{{MIRROR_URL}}</code></span>
+    <span>短链服务 <b>{{PROVIDER}}</b></span>
+    <span>生成时间 <b>{{GENERATED_AT}}</b></span>
+  </div>
+
+  <main class="grid">
+{{CARDS}}
+  </main>
+
+  <footer class="foot">
+    <p>短链与二维码由 <code>scripts/build_distribution.py</code> 依据 <code>config/distribution.json</code> 批量生成；新增渠道时在配置里追加一条（<code>id</code> 唯一），重新运行脚本即可同步短链、二维码与本页。</p>
+    <p>点击「下载二维码 PNG」保存到本地，可直接插入 PPT 末页、课程平台公告或打印张贴。二维码内容即对应短链，扫码后跳转到目标地址。</p>
+  </footer>
+</div>
+<div class="toast" id="toast">已复制</div>
+
+<script>
+(function(){
+  var toast = document.getElementById('toast');
+  var timer = null;
+  function show(msg){
+    toast.textContent = msg || '已复制';
+    toast.classList.add('show');
+    clearTimeout(timer);
+    timer = setTimeout(function(){ toast.classList.remove('show'); }, 1600);
+  }
+  function copyText(text, cb){
+    if(navigator.clipboard && window.isSecureContext){
+      navigator.clipboard.writeText(text).then(function(){ cb(true); }, function(){ cb(fallbackCopy(text)); });
+    } else {
+      cb(fallbackCopy(text));
+    }
+  }
+  function fallbackCopy(text){
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch(e) {}
+    document.body.removeChild(ta);
+    return ok;
+  }
+  document.addEventListener('click', function(e){
+    var btn = e.target.closest && e.target.closest('.btn.copy');
+    if(!btn) return;
+    var text = btn.getAttribute('data-copy') || '';
+    copyText(text, function(ok){ show(ok ? '已复制短链' : '复制失败，请手动选择'); });
+  });
+  var printBtn = document.getElementById('btnPrint');
+  if(printBtn) printBtn.addEventListener('click', function(){ window.print(); });
+})();
+</script>
+</body>
+</html>
