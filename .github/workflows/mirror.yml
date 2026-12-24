@@ -1,0 +1,58 @@
+name: Mirror to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "config/**"
+      - "scripts/**"
+      - ".github/workflows/mirror.yml"
+  schedule:
+    # 每天 UTC 20:00（北京时间 04:00）从主发布链接同步一次最新页面
+    - cron: "0 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mirror-pages
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install --quiet qrcode pillow
+
+      - name: Build mirror site from latest published page
+        run: python scripts/build_distribution.py --offline --source workbuddy
+
+      - name: Copy built site to repository root
+        run: |
+          cp -f site/index.html index.html
+          cp -f site/shortlinks.html shortlinks.html
+          mkdir -p assets/qr
+          cp -f site/assets/qr/* assets/qr/
+          touch .nojekyll
+
+      - name: Commit and push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html shortlinks.html assets/qr .nojekyll
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "chore: sync mirror site"
+            git push
+          fi
