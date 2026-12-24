@@ -316,6 +316,26 @@ def render_shortlinks(cfg: dict, rows: list[dict], out_path: Path, home_href: st
 # --------------------------------------------------------------------------
 # 主页面来源 & Clarity 注入
 # --------------------------------------------------------------------------
+PAGE_INJECT_SCRIPT_RE = re.compile(
+    r"<script\b[^>]*\bsrc=\"/page/page_comm/inject\.js\"[^>]*>\s*</script>[ \t]*\r?\n?", re.I
+)
+PAGE_NODE_ATTR_RE = re.compile(r'\s+data-(?:page-node-id|pnid-children)="[^"]*"')
+PAGE_PNID_COMMENT_RE = re.compile(r"<!--pnid:[0-9A-Za-z_-]+-->")
+
+
+def strip_publisher_artifacts(page: str) -> str:
+    """剥掉资料库发布器注进静态页的痕迹，镜像到 GitHub Pages 时保持干净。
+
+    发布器会往每个标签塞 `data-page-node-id` / `data-pnid-children` 属性、
+    `<!--pnid:...-->` 注释，并插入 `<script src="/page/page_comm/inject.js">`。
+    这些在外部域名下只会让 inject.js 404，且让正文多出约 8 KB 噪声。
+    """
+    out = PAGE_INJECT_SCRIPT_RE.sub("", page)
+    out = PAGE_NODE_ATTR_RE.sub("", out)
+    out = PAGE_PNID_COMMENT_RE.sub("", out)
+    return out
+
+
 def fetch_published_source(cfg: dict) -> str:
     share_url = cfg["site"]["canonicalUrl"]
     log("source", f"抓取已发布页面：{share_url}")
@@ -329,7 +349,11 @@ def fetch_published_source(cfg: dict) -> str:
         base += "/"
     main_page = cfg["site"]["mainPage"]
     log("source", f"发布目录：{base}")
-    return http_get(base + main_page)
+    raw = http_get(base + main_page)
+    clean = strip_publisher_artifacts(raw).replace("\r\n", "\n").replace("\r", "\n")
+    if clean != raw:
+        log("source", f"已剥离发布器注入物并统一 LF（{len(raw)} → {len(clean)} 字符）")
+    return clean
 
 
 def load_source_html(cfg: dict, source: str) -> str:
