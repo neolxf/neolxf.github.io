@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>短链分发中心 · 分子点群实验室 · Point Group Lab</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#eaeef5;
+  --panel:#ffffff;
+  --ink:#151a21;
+  --ink2:#525c6b;
+  --ink3:#8a94a4;
+  --line:#e0e6ef;
+  --brand:#3b52d4;
+  --brand-soft:#eceffe;
+  --ok:#0f9d63;
+  --shadow:0 1px 2px rgba(20,30,55,.04),0 8px 24px -12px rgba(20,30,55,.12);
+}
+html,body{margin:0;padding:0}
+body{
+  font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+  color:var(--ink);
+  background:radial-gradient(1200px 600px at 50% -20%,#fbfcfe 0%,transparent 55%),var(--bg);
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--brand);text-decoration:none}
+a:hover{text-decoration:underline}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+
+.wrap{max-width:1160px;margin:0 auto;padding:28px 20px 56px}
+
+/* ---------- 顶部 ---------- */
+.hero{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
+.hero h1{font-size:22px;margin:0 0 6px;letter-spacing:.2px}
+.hero .sub{margin:0;color:var(--ink2);font-size:13px}
+.hero .sub b{color:var(--ink)}
+.hero-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  height:32px;padding:0 12px;border-radius:8px;font-size:12.5px;font-weight:560;
+  border:1px solid var(--line);background:#fff;color:var(--ink2);
+  transition:.14s;white-space:nowrap;
+}
+.btn:hover{border-color:#c9d3e4;color:var(--ink);text-decoration:none}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:#3147c2;color:#fff}
+.btn.copy{height:26px;padding:0 9px;font-size:11.5px;border-radius:6px}
+
+/* ---------- 概览条 ---------- */
+.summary{
+  display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:12px 16px;margin-bottom:18px;box-shadow:var(--shadow);font-size:12.5px;color:var(--ink2);
+}
+.summary b{color:var(--ink)}
+.summary code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;color:var(--ink);word-break:break-all}
+
+/* ---------- 卡片网格 ---------- */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px;
+}
+.card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.card-top h3{margin:0;font-size:15px;letter-spacing:.1px}
+.card-top .note{margin:3px 0 0;color:var(--ink3);font-size:12px}
+.tag{
+  flex:0 0 auto;font-size:11px;color:var(--brand);background:var(--brand-soft);
+  border-radius:999px;padding:2px 8px;font-weight:600;
+}
+.qr-box{
+  display:flex;align-items:center;justify-content:center;
+  background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;
+}
+.qr{display:block;width:200px;height:200px;image-rendering:pixelated}
+
+.meta{margin:0;display:flex;flex-direction:column;gap:7px}
+.row{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:start}
+.row dt{color:var(--ink3);font-size:12px;padding-top:2px}
+.row dd{margin:0;display:flex;align-items:flex-start;gap:6px;min-width:0}
+.url{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;line-height:1.5;word-break:break-all}
+.url.target{color:var(--ink2)}
+.url.target:hover{color:var(--brand)}
+
+.actions{display:flex;gap:8px;margin-top:auto}
+.actions .btn.primary{flex:1}
+
+.foot{margin-top:26px;color:var(--ink3);font-size:12px;line-height:1.7}
+.foot code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px;color:var(--ink2)}
+
+/* ---------- 提示条 ---------- */
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);
+  background:#151a21;color:#fff;font-size:12.5px;padding:8px 14px;border-radius:999px;
+  opacity:0;pointer-events:none;transition:.2s;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.18);
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:560px){
+  .wrap{padding:18px 12px 44px}
+  .hero h1{font-size:19px}
+  .grid{grid-template-columns:1fr}
+  .qr{width:180px;height:180px}
+}
+
+/* ---------- 打印 / 导出 PDF：只留二维码卡片 ---------- */
+@media print{
+  body{background:#fff}
+  .wrap{max-width:none;padding:0}
+  .hero-actions,.summary,.foot,.toast,.btn.copy,.actions,.tag{display:none !important}
+  .hero{margin-bottom:12px}
+  .grid{grid-template-columns:1fr 1fr;gap:14px}
+  .card{box-shadow:none;break-inside:avoid;page-break-inside:avoid}
+  .url{color:#000}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <h1>短链分发中心</h1>
+      <p class="sub">分子点群实验室 · Point Group Lab · 共 <b>5</b> 个渠道，每个短链对应一张二维码 PNG</p>
+    </div>
+    <div class="hero-actions">
+      <a class="btn" href="index.html">打开教学页</a>
+      <button type="button" class="btn" id="btnPrint">打印 / 导出 PDF</button>
+    </div>
+  </header>
+
+  <div class="summary">
+    <span>主链接 <code>https://workbuddy.link/p/QiRZOJ6wZebOy30d31CA4Y</code></span>
+    <span>GitHub Pages 镜像 <code>https://neolxf.github.io/</code></span>
+    <span>短链服务 <b>vgd</b></span>
+    <span>生成时间 <b>2026-12-24 11:05</b></span>
+  </div>
+
+  <main class="grid">
+    <article class="card" data-channel="wechat-class">
+      <div class="card-top">
+        <div>
+          <h3>课堂 / 班级群</h3>
+          <p class="note">PPT 末页二维码、课堂现场扫码</p>
+        </div>
+        <span class="tag">短链</span>
+      </div>
+      <div class="qr-box">
+        <img class="qr" src="assets/qr/wechat-class.svg" alt="课堂 / 班级群 二维码" width="200" height="200" loading="lazy">
+      </div>
+      <dl class="meta">
+        <div class="row">
+          <dt>短链</dt>
+          <dd>
+            <a class="url short" href="https://v.gd/yNsEJN" target="_blank" rel="noopener">https://v.gd/yNsEJN</a>
+            <button type="button" class="btn copy" data-copy="https://v.gd/yNsEJN" aria-label="复制短链">复制</button>
+          </dd>
+        </div>
+        <div class="row">
+          <dt>目标</dt>
+          <dd><a class="url target" href="https://workbuddy.link/p/QiRZOJ6wZebOy30d31CA4Y?ch=wechat-class" target="_blank" rel="noopener">https://workbuddy.link/p/QiRZOJ6wZebOy30d31CA4Y?ch=wechat-class</a></dd>
+        </div>
+      </dl>
+      <div class="actions">
+        <a class="btn primary" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAVwAAAFcCAIAAAALdJF7AAAFF0lEQVR42u3dwW0bMRCG0X+NVJBbOnD/1aSD3NICffJ9AxDMzPC9AhRLWnxgAI7mWWsF4NuHjwAQBUAUAFEARAEQBUAUAFEARAEQBUAUAFEARAEQBUAUAFEARAEQBUAUAFEAEAVAFABRAN76seuFfv76vPZD/Pvnd7u/edf39ea9d/y3bn4OnRQAUQBEARAFQBQAUQBEARAFQBQAUQBEAcjQ2YeYETjyb+26/3/zHIHn0EkBEAVAFABRAEQBEAVAFABRAEQBEAVAFICYfUiPO94n78B3nCPoOCPgOXRSAEQBEAVAFABRAEQBEAVAFABRAEQBEAUgZh/IhJmFarshbp6zcFIARAEQBUAUAFEARAEQBUAUAFEAEAVAFICYfchd+wjezBFUm4/Y9W/hpACIAiAKgCgAogCIAiAKgCgAogCIAiAKQMw+5P/vLIidDuk0i+FzdlIARAEQBUAUAFEARAEQBQBRAEQBEAVAFIA0mX2Yek8+B+/bn9zFUO11PIdOCoAoAKIAiAIgCoAoAKIAiAIgCoAoAKIAXOlZa/kU0ue+/ck5Ajs4nBQARAEQBUAUAFEARAEQBUAUAFEARAEQBSCD9j50/P3/HNzXcPMcQce5j2rPj5MCIAqAKACiAIgCIAqAKACiAIgCIAqAKACx9yHT7sCfnNdIw1mDXXMEvot5791JARAFQBQAUQBEARAFQBQAUQBEARAFQBSADN37EPf/M20eoeNOh5OzGFPndJwUAFEARAEQBUAUAFEARAEQBUAUAFEARAGI2YdWdt0n7zjXMPVuf7XPedez4aQAiAIgCoAoAKIAiAIgCoAoAKIAiAIgCsBQz1orE++up9j9/2p/8827GKZ+7/Y+AP77AIgCIAqAKACiAIgCIAqAKACiAIgCEHsf0mk+4uTv9u96X7vuyU/dWVBt70O113FSAEQBEAVAFABRAEQBEAVAFABRAEQBEAUgZh/S6U5+Ds41TN01UO37OvldVPveT85HOCkAogCIAiAKgCgAogCIAiAKgCgAogCIApCLZx9S7P7/m9fpuGug2g6Fat9ptc/w5N/spACIAiAKgCgAogCIAiAKgCgAogCIAiAKQMw+pMqMQLWZhTTc+9BxhmLqvoaTz5iTAiAKgCgAogCIAiAKgCgAogCIAiAKgCgAxTxrLZ9CatyBz8XzEdVmTKrthnBSAEQBEAVAFABRAEQBEAVAFABRAEQBEAUg9j5k2u/tn7Trd/tvno+otmfh5h0cTgqAKACiAIgCIAqAKACiAIgCIAqAKACiAGTo7EOG/gb+rrvr9hrMe8Z2fafVng0nBUAUAFEARAEQBUAUAFEARAEQBUAUAFEAcvHsQ4rtj6h2b7/aPEK1vQbV9lCcnGs4OR/hpACIAiAKgCgAogCIAiAKgCgAogCIAiAKQMw+kDn7EXa9TrWZlzd/z8mdIE4KgCgAogCIAiAKgCgAogCIAiAKgCgAogDE7AOZs0eg2v6Ijns6Tu68qLZfw0kBEAVAFABRAEQBEAVAFABRAEQBEAVAFICYfUin+/Yd79JP3ddQbT/C1OfZSQEQBUAUAFEARAEQBUAUAFEARAEQBUAUgFw8+9Dx7vrJ995xHmHXTEfH9z71mXdSAEQBEAVAFABRAEQBEAVAFABRAEQBEAWgmGet5VMAnBQAUQBEARAFQBQAUQBEARAFQBQAUQBEARAFQBQAUQBEARAFQBQAUQBEARAFAFEARAEQBeDffQF8ColCN1AeJQAAAABJRU5ErkJggg==" download="wechat-class.png">下载二维码 PNG</a>
+      </div>
+    </article>
+    <article class="card" data-channel="course-platform">
+      <div class="card-top">
+        <div>
+          <h3>课程平台（学习通 / 雨课堂）</h3>
+          <p class="note">作为课程拓展资源外链发布</p>
+        </div>
+        <span class="tag">短链</span>
+      </div>
+      <div class="qr-box">
+        <img class="qr" src="assets/qr/course-platform.svg" alt="课程平台（学习通 / 雨课堂） 二维码" width="200" height="200" loading="lazy">
+      </div>
+      <dl class="meta">
+        <div class="row">
+          <dt>短链</dt>
+          <dd>
+            <a class="url short" href="https://v.gd/vPLhge" target="_blank" rel="noopener">https://v.gd/vPLhge</a>
+            <button type="button" class="btn copy" data-copy="https://v.gd/vPLhge" aria-label="复制短链">复制</button>
+          </dd>
+        </div>
+        <div class="row">
+          <dt>目标</dt>
+          <dd><a class="url target" href="https://workbuddy.link/p/QiRZOJ6wZebOy30d31CA4Y?ch=course-platform" target="_blank" rel="noopener">https://workbuddy.link/p/QiRZOJ6wZebOy30d31CA4Y?ch=course-platform</a></dd>
+        </div>
+      </dl>
+      <div class="actions">
+        <a class="btn primary" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAVwAAAFcCAIAAAALdJF7AAAFAklEQVR42u3dwW1bMRBF0adAFWSXDtJ/Nekgu7TArLL/AWhqZnhOAbb1JVzQAEfzWmsF4J9vHgEgCoAoAKIAiAIgCoAoAKIAiAIgCoAoAKIAiAIgCoAoAKIAiAIgCoAoAKIAIAqAKACiADz13vWDvv/4ee1D/PP715bn8+TndHwvdr0un8Mzz9lJARAFQBQAUQBEARAFQBQAUQBEARAFQBSADJ19SLE78Gl4l/7k7+r4XvgcOikA/n0ARAEQBUAUAFEARAEQBUAUAFEARAGI2Yfcdce74x34qbshbt4fUe1z6KQAiAIgCoAoAKIAiAIgCoAoAKIAiAIgCkDMPsSugXz8Tv6Tv+fJ79r1c3BSAEQBEAVAFABRAEQBEAVAFABRAEQBQBSAmH2IfRafmWswH+GkAIgCIAqAKACiAIgCIAoAogCIAiAKgCgAGTT7sGs/gteF98tJARAFQBQAUQBEARAFQBQAUQBEARAFQBSAmH1I3d0Habj34eSehdjBgZMCIAqAKACiAIgCIAqAKACiAIgCIAqAKAC5a/bBfft5z6fjnIXPoZMCIAqAKACiAIgCIAqAKACiAIgCIAqAKAAx+5DP35Of+r39T57PzXf7q33Gdu3pqDb34aQAiAIgCoAoAKIAiAIgCoAoAKIAiAIgCkAxr7VWKt1dT8MdASfvyXecH5m682LqPgsnBUAUAFEARAEQBUAUAFEARAEQBUAUAFEAMnT2odpd+pu/t7/aLMbJmY7YQ+GkAPj3ARAFQBQAUQBEARAFQBQAUQBEARAFYJp3Gn4v/a55hGrzEVNnBE4+w5v3azgpAKIAiAIgCoAoAKIAiAIgCoAoAKIAiAIQex/S6d5+xz0U1XZDTJ01sGPCSQEQBUAUAFEARAEQBUAUAFEARAEQBUAUgJh9GKTanfyOOwuqva5qswbVXruTAiAKgCgAogCIAiAKgCgAogCIAiAKgCgAMfuQTjsUqs10VPubPcN5czpOCoAoAKIAiAIgCoAoAKIAiAIgCoAoAKIAFPNOwzvnu35OtV0Mu/7mk/fkp342bp7BcVIARAEQBUAUAFEARAEQBUAUAFEARAEQBSAX733Ydd++2u9Kse/tP6njfoSO+yNOfjacFABRAEQBEAVAFABRAEQBEAVAFABRAEQByNDZB2JGIHNmQzruhnBSAEQBEAVAFABRAEQBEAVAFABRAEQBEAVgqHfc7U+Ve+lT79Kf/Pyc3Aly8jmffF1OCoAoAKIAiAIgCoAoAKIAiAIgCoAoAKIAZOjsQxret0/DmY5qd+mnPp9qnzF7HwD/PgCiAIgCIAqAKACiAIgCIAqAKACiAMTsQ26cNXBPvtdcw9TdIrtmTOx9APz7AIgCIAqAKACiAIgCIAqAKACiAIgCELMPxNzHV/3NJ3dMVJt5qTbT4aQAiAIgCoAoAKIAiAIgCoAoAKIAiAIgCkDMPlyp2qzByT0CHecapu6YcFIARAEQBUAUAFEARAEQBUAUAFEARAEQBSBmHzLtO/mnPp9qz7njzMLJmQ4nBUAUAFEARAEQBUAUAFEARAEQBUAUAFEAYvbhiJu/S//knoVq71e19/3knEXHmQ4nBUAUAFEARAEQBUAUAFEARAEQBUAUAFEAinmttTwFwEkBEAVAFABRAEQBEAVAFABRAEQBEAVAFABRAEQBEAVAFABRAEQBEAVAFABRABAFQBQAUQD+3182EH7PQYS93QAAAABJRU5ErkJggg==" download="course-platform.png">下载二维码 PNG</a>
+      </div>
+    </article>
+    <article class="card" data-channel="colleagues">
+      <div class="card-top">
+        <div>
+          <h3>教研室 / 同事</h3>
+          <p class="note">教研分享、同行试用</p>
+        </div>
+        <span class="tag">短链</span>
+      </div>
+      <div class="qr-box">
+        <img class="qr" src="assets/qr/colleagues.svg" alt="教研室 / 同事 二维码" width="200" height="200" loading="lazy">
+      </div>
+      <dl class="meta">
+        <div class="row">
+          <dt>短链</dt>
+          <dd>
+            <a class="url short" href="https://v.gd/blLCrq" target="_blank" rel="noopener">https://v.gd/blLCrq</a>
+            <button type="button" class="btn copy" data-copy="https://v.gd/blLCrq" aria-label="复制短链">复制</button>
+          </dd>
+        </div>
+        <div class="row">
+          <dt>目标</dt>
+          <dd><a class="url target" href="https://workbuddy.link/p/QiRZOJ6wZebOy30d31CA4Y?ch=colleagues" target="_blank" rel="noopener">https://workbuddy.link/p/QiRZOJ6wZebOy30d31CA4Y?ch=colleagues</a></dd>
+        </div>
+      </dl>
+      <div class="actions">
+        <a class="btn primary" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAVwAAAFcCAIAAAALdJF7AAAFEUlEQVR42u3dza0TQRCF0Wv0ImBHBuQfDRmwI4VmxRLkh0alqupzAvDPePypLXW5X+ecAPzxxSUARAEQBUAUAFEARAEQBUAUAFEARAEQBUAUAFEARAEQBUAUAFEARAEQBUAUAEQBEAVAFIB3fTz1QF+/fb/2Iv76+aPs+rzzXJWf11Ovx33Y57OwUgBEARAFQBQAUQBEARAFQBQAUQBEARAFIEtnHzJwn3yW7qWvnGt457kqH8d9aKUAiAIgCoAoAKIAiAIgCoAoAKIAiAIgCkDMPmTPHu+te+CfmjWonEdwH1opAH4+AKIAiAIgCoAoAKIAiAIgCoAoAIgCkCGzD1s9tb+9cmZh4pkXWCkAogCIAiAKgCgAogCIAiAKgCgAogCIAhCzD6T7OQIZOK+BlQIgCoAoAKIAiAIgCoAoAKIAiAIgCgCiAGTI7MNT++1vfl/dZg0mnjGx9T60UgBEARAFQBQAUQBEARAFQBQAUQBEARAFIGYf4v////+9PzUjMPFx3IdWCoAoAKIAiAIgCoAoAKIAiAIgCoAoAIgC8Bevc46rkPvmLNLsfISJMxRWCoAoAKIAiAKAKACiAIgCIAqAKACiAIgCkFHnPlTuXd/6v/1PnbPQ7bm23mPdruFT791KARAFQBQAUQBEARAFQBQAUQBEARAFQBSAXHzuw8SZhcqzBir323ebs8jFZ2d0u4ZWCoAoAKIAiAIgCoAoAKIAiAIgCoAoAKIAZOm5Dxl49kGanTUw8fVUzmJMvA+7nUNhpQCIAiAKgCgAogCIAiAKgCgAogCIAiAKQC6efXBmgXmNKfv/u80sWCkAogCIAiAKgCgAogCIAiAKgCgAiAIgCsA/vc45rV7QzecsdJv7iLmGK78XVgqAKACiAIgCIAqAKACiAIgCIAqAKACiAMS5D+myVzyFe/srVc4jdDvXoNssxsTvjpUCIAqAKACiAIgCIAqAKACiAIgCIAqAKABZeu7D1lmDiecIdDv3YeJ8RLfXXPndsVIARAEQBUAUAFEARAEQBUAUAFEARAEQBSBLz31I4Z7zbv+33+01bz3Pots9VvlZVM5iWCkAogCIAiAKgCgAogCIAiAKgCgAogCIApCLz33otsd74uvpZuL5CBPvn8p7w0oBEAVAFABRAEQBEAVAFABRAEQBEAVAFIAsnX0gZgQy4+yMibM8Zh8APx8AUQBEARAFQBQAUQBEARAFQBQAUQAu9hF7+9NlX/rWvfRpNmNS+d6feq7K92WlAIgCIAqAKACiAIgCIAqAKACiAIgCIApAls4+ZOl++4kzHZXnLHS7PlvvMec+AH4+AKIAiAIgCoAoAKIAiAIgCoAoAKIAxOxDbpw16LZPvtse+G5zDVvPFqmcVbFSAEQBEAVAFABRAEQBEAVAFABRAEQBEAUgZh/Inv32KZxHqDxjYuLMi5UCIAqAKACiAIgCIAqAKACiAIgCIAqAKAAx+0D2zBp0O0dg4lzD1jMmrBQAUQBEARAFQBQAUQBEARAFQBQAUQBEAYjZh2z7T/6t16fbdZ44s1A502GlAIgCIAqAKACiAIgCIAqAKACiAIgCIApAzD6UuPm/9Cee1/DU59Xtc+92Bke3a2ilAIgCIAqAKACiAIgCIAqAKACiAIgCIApAM69zjqsAWCkAogCIAiAKgCgAogCIAiAKgCgAogCIAiAKgCgAogCIAiAKgCgAogCIAiAKAKIAiAIgCsDn/QY/tX97McuTjwAAAABJRU5ErkJggg==" download="colleagues.png">下载二维码 PNG</a>
+      </div>
+    </article>
+    <article class="card" data-channel="social">
+      <div class="card-top">
+        <div>
+          <h3>知乎 / 小红书 / 公众号</h3>
+          <p class="note">科普内容配图与文末入口</p>
+        </div>
+        <span class="tag">短链</span>
+      </div>
+      <div class="qr-box">
+        <img class="qr" src="assets/qr/social.svg" alt="知乎 / 小红书 / 公众号 二维码" width="200" height="200" loading="lazy">
+      </div>
+      <dl class="meta">
+        <div class="row">
+          <dt>短链</dt>
+          <dd>
+            <a class="url short" href="https://v.gd/fGLLbn" target="_blank" rel="noopener">https://v.gd/fGLLbn</a>
+            <button type="button" class="btn copy" data-copy="https://v.gd/fGLLbn" aria-label="复制短链">复制</button>
+          </dd>
+        </div>
+        <div class="row">
+          <dt>目标</dt>
+          <dd><a class="url target" href="https://workbuddy.link/p/QiRZOJ6wZebOy30d31CA4Y?ch=social" target="_blank" rel="noopener">https://workbuddy.link/p/QiRZOJ6wZebOy30d31CA4Y?ch=social</a></dd>
+        </div>
+      </dl>
+      <div class="actions">
+        <a class="btn primary" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAVwAAAFcCAIAAAALdJF7AAAFIklEQVR42u3dwY3bMBCG0d/BVpBbOkj/1aSD3NICc8p9gyXGM6P3CvBasvCBC3DE1zknAP98cwsAUQBEARAFQBQAUQBEARAFQBQAUQBEARAFQBQAUQBEARAFQBQAUQBEARAFAFEARAEQBeCzPm590PcfPx97E//8/tXq/nzm+1T+pre+j+ew5j5bKQCiAIgCIAqAKACiAIgCIAqAKACiAIgCkKWzD2m2Bz4D99JXzlB85nO6zXR4Dq0UAP8+AKIAiAIgCoAoAKIAiAIgCoAoAKIAxOxDzBpsUDnXUPk5nkMrBUAUAFEARAEQBUAUAFEARAEQBUAUAFEAYvaBdD/T4dbndDuvYeJ8hJUCIAqAKACiACAKgCgAogCIAiAKgCgAogDE7EOedRZDBs5idLsurBQAUQBEARAFQBQAUQBEARAFQBQAUQBEAYjZh7x/T36WnvuQpbMYt+YsPIdWCoAoAKIAiAIgCoAoAKIAiAIgCoAoAKIAxOxDnnX2QbdrvzUj0O1znMFhpQCIAiAKgCgAogCIAiAKAKIAiAIgCoAoAF/wOue4C3nefESanaFw69qxUgBEARAFQBQAUQBEARAFQBQAUQBEARAFIM59yPv3rm99b3/lXMPEeYRuz1i3OZRb126lAIgCIAqAKACiAIgCIAqAKACiAIgCIApAlp77MHGPdwae+1B5f7p9n4m/xcRn3koBEAVAFABRAEQBEAVAFABRAEQBEAVAFIAsPfchA88+yIPPhri1l77bWRVb73Pl37JSAEQBEAVAFABRAEQBEAVAFABRAEQBEAUgS2cfur3bf+vZEFvnRypnDbrNLFgpAKIAiAIgCoAoAKIAiAIgCoAoAIgCIApARp37cMvWffJbZzom/l6Vv0XlDIWVAiAKgCgAogCIAiAKgCgAogCIAiAKgCgAzbzOOZm2N7vb/v+JZyhUXle3mYVucyjdrt1KARAFQBQAUQBEARAFQBQAUQBEARAFQBSAmH2I/f/vP/ug8j5PfDa6fefKZ95KARAFQBQAUQBEARAFQBQAUQBEARAFQBSAZj4ycG92lr7b/8m/RbfZkMr5iG6zGFYKgCgAogCIAiAKgCgAogCIAiAKgCgAogDkwec+VO63n7hPvts8wsSZjiw9P6Ly2bBSAEQBEAVAFABRAEQBEAVAFABRAEQBEAUgS899mHiOQLfr2jpHMHE25MkzHVYKgCgAogCIAiAKgCgAogCIAiAKgCgAogBk6eyD9//7zhlyDkXltd/6W5XXZaUAiAIgCoAoAKIAiAIgCoAoAKIAiAIgCkCWzj5k6X77iTMdlecsdLs/W5+xyuuyUgBEARAFQBQAUQBEARAFQBQAUQBEARAFIA+efUizWYNu++S7zRp0m2vYerZI5ayKlQIgCoAoAKIAiAIgCoAoAKIAiAIgCoAoADH7QGa8///W59yaR6ic++g289JtpsNKARAFQBQAUQBEARAFQBQAUQBEARAFQBSAmH14pMpZg27nCEyca9h6xoSVAiAKgCgAogCIAiAKgCgAogCIAiAKgCgAMfuQbe/kj1mMbJsNqfzOE2corBQAUQBEARAFQBQAUQBEARAFQBQAUQBEAciDZx+e/C79W+csVM4s3Pq9uv3u3c7g6HYPrRQAUQBEARAFQBQAUQBEARAFQBQAUQBEAWjmdc5xFwArBUAUAFEARAEQBUAUAFEARAEQBUAUAFEARAEQBUAUAFEARAEQBUAUAFEARAFAFABRAEQB+H9/AYr7euIwm/ffAAAAAElFTkSuQmCC" download="social.png">下载二维码 PNG</a>
+      </div>
+    </article>
+    <article class="card" data-channel="mirror-github">
+      <div class="card-top">
+        <div>
+          <h3>GitHub Pages 镜像（备用）</h3>
+          <p class="note">海外访问或主链接异常时的备用入口</p>
+        </div>
+        <span class="tag">短链</span>
+      </div>
+      <div class="qr-box">
+        <img class="qr" src="assets/qr/mirror-github.svg" alt="GitHub Pages 镜像（备用） 二维码" width="200" height="200" loading="lazy">
+      </div>
+      <dl class="meta">
+        <div class="row">
+          <dt>短链</dt>
+          <dd>
+            <a class="url short" href="https://v.gd/enWvgL" target="_blank" rel="noopener">https://v.gd/enWvgL</a>
+            <button type="button" class="btn copy" data-copy="https://v.gd/enWvgL" aria-label="复制短链">复制</button>
+          </dd>
+        </div>
+        <div class="row">
+          <dt>目标</dt>
+          <dd><a class="url target" href="https://neolxf.github.io/?ch=mirror-github" target="_blank" rel="noopener">https://neolxf.github.io/?ch=mirror-github</a></dd>
+        </div>
+      </dl>
+      <div class="actions">
+        <a class="btn primary" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAVwAAAFcCAIAAAALdJF7AAAFHklEQVR42u3dwW1bQQxF0adAFXiXDtJ/NekgO7fws8o2cIABQw7PKcCyv5SLCTAUX8/zBOCPbx4BIAqAKACiAIgCIAqAKACiAIgCIAqAKACiAIgCIAqAKACiAIgCIAqAKACiACAKgCgAogB81fvUD/r4/mPtQ/z89bPV73PqvfjK31X5Wj6HNc/QSQEQBUAUAFEARAEQBUAUAFEARAEQBUAUgFw6+5CBMwIpvEvf7U7+xPfC59BJAfDfB0AUAFEARAEQBUAUAFEARAEQBUAUgJh9yK473pV34E/tUDj1c069VuVuCJ9DJwVAFABRAEQBEAVAFABRAEQBEAVAFABRAGL2gWzZa3BqPiKFswabd1U4KQCiAIgCIAqAKACiAIgCIAqAKACiAIgCELMPZMYegVv3NZhrcFIARAEQBUAUAFEARAEQBUAUAFEARAFAFIAMmX249Q78qb/r1L6Gbs+52++8eRbDSQEQBUAUAFEARAEQBUAUAFEARAEQBUAUgCyefajcI5CBex9O3bc/tdOh28/xOXRSAEQBEAVAFABRAEQBEAVAFABRAEQBEAVgpdfzPJ5C5sxHZPE+i827GJwUAFEARAEQBUAUAFEARAEQBUAUAFEARAGI2Yd0ubt+689Js/0Rtz6fiXs6uj1DJwVAFABRAEQBEAVAFABRAEQBEAVAFABRAJp5p/D7/yvveLv/nzZ7Hzbvs5j4b8dJARAFQBQAUQBEARAFQBQAUQBEARAFQBSALN77kIF3xU/9XRN/58oZgcrnnGb7I7q9F04KgCgAogCIAiAKgCgAogCIAiAKgCgAogBk8d6H2GsQMwL///ls3ungpACIAiAKgCgAogCIAiAKgCgAogCIAiAKQBbvfcjA78nP4hmKiTsdJr5f3XaLOCkAogCIAiAKgCgAogCIAiAKgCgAogCIApDFex+y+A78rU7d7e8299HtPe32fJwUAFEARAEQBUAUAFEARAEQBUAUAFEARAHIpXsfun0Hfi6doeg2I3DqfZ/4t9/6OzspAKIAiAIgCoAoAKIAiAIgCoAoAKIAiAKQS2cfcuk98LiTn9v2I0yc6aj8PDspAKIAiAIgCoAoAKIAiAIgCoAoAKIAiAIQex+yccdEt1mMze9FBu77cFIARAEQBUAUAFEARAEQBUAUAFEARAEQBWCxdwbe8T71WhN3Q0y8Sz/xb6+cxej2fJwUAFEARAEQBUAUAFEARAEQBUAUAFEARAHIpbMPt35vfw7dOT+1+8BOhz7Px0kBEAVAFABRABAFQBQAUQBEARAFQBQAUQAyavYhdha0eT6n7v9X7tfYvBej2/yIkwIgCoAoAKIAiAIgCoAoAKIAiAIgCoAoAFk8+5BLZw267SM4dZe+2xzB5t0iTgqAKACiAIgCIAqAKACiAIgCIAqAKACiAMTsA5nx3f6VOwK6zUdU7sVIs5mXyufspACIAiAKgCgAogCIAiAKgCgAogCIAiAKQMw+rNRtriGF8xrddnBM3ItR+fs4KQCiAIgCIAqAKACiAIgCIAqAKACiAIgCELMP6XKffOLeh8rXmrgfIZfOs9j7APjvAyAKgCgAogCIAiAKgCgAogCIAiAKQMw+pMtd8dj7sPK1Tn02Ju6hsPcB8N8HQBQAUQBEARAFQBQAUQBEAUAUAFEA/ur1PI+nADgpAKIAiAIgCoAoAKIAiAIgCoAoAKIAiAIgCoAoAKIAiAIgCoAoAKIAiAIgCgCiAIgCIArAv/sNgr6piruUUhsAAAAASUVORK5CYII=" download="mirror-github.png">下载二维码 PNG</a>
+      </div>
+    </article>
+  </main>
+
+  <footer class="foot">
+    <p>短链与二维码由 <code>scripts/build_distribution.py</code> 依据 <code>config/distribution.json</code> 批量生成；新增渠道时在配置里追加一条（<code>id</code> 唯一），重新运行脚本即可同步短链、二维码与本页。</p>
+    <p>点击「下载二维码 PNG」保存到本地，可直接插入 PPT 末页、课程平台公告或打印张贴。二维码内容即对应短链，扫码后跳转到目标地址。</p>
+  </footer>
+</div>
+<div class="toast" id="toast">已复制</div>
+
+<script>
+(function(){
+  var toast = document.getElementById('toast');
+  var timer = null;
+  function show(msg){
+    toast.textContent = msg || '已复制';
+    toast.classList.add('show');
+    clearTimeout(timer);
+    timer = setTimeout(function(){ toast.classList.remove('show'); }, 1600);
+  }
+  function copyText(text, cb){
+    if(navigator.clipboard && window.isSecureContext){
+      navigator.clipboard.writeText(text).then(function(){ cb(true); }, function(){ cb(fallbackCopy(text)); });
+    } else {
+      cb(fallbackCopy(text));
+    }
+  }
+  function fallbackCopy(text){
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch(e) {}
+    document.body.removeChild(ta);
+    return ok;
+  }
+  document.addEventListener('click', function(e){
+    var btn = e.target.closest && e.target.closest('.btn.copy');
+    if(!btn) return;
+    var text = btn.getAttribute('data-copy') || '';
+    copyText(text, function(ok){ show(ok ? '已复制短链' : '复制失败，请手动选择'); });
+  });
+  var printBtn = document.getElementById('btnPrint');
+  if(printBtn) printBtn.addEventListener('click', function(){ window.print(); });
+})();
+</script>
+</body>
+</html>
