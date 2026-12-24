@@ -1,0 +1,3186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>分子点群实验室 · Point Group Lab</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#eaeef5;
+  --panel:#ffffff;
+  --ink:#151a21;
+  --ink2:#525c6b;
+  --ink3:#8a94a4;
+  --line:#e0e6ef;
+  --line2:#eef1f7;
+  --brand:#3b52d4;
+  --brand-soft:#eceffe;
+  --ok:#0f9d63;
+  --warn:#c9761a;
+  --shadow:0 1px 2px rgba(20,30,55,.04),0 8px 24px -12px rgba(20,30,55,.12);
+}
+html,body{height:100%}
+body{
+  margin:0;
+  font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+  color:var(--ink);
+  background:radial-gradient(1400px 700px at 50% -20%,#fbfcfe 0%,transparent 55%),var(--bg);
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#cfd7e3;border-radius:9px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:#b6c0cf;background-clip:content-box}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- 布局 ---------- */
+.app{height:100vh;display:flex;flex-direction:column}
+.topbar{
+  height:60px;flex:none;display:flex;align-items:center;justify-content:space-between;
+  padding:0 18px;border-bottom:1px solid var(--line);
+  background:rgba(255,255,255,.82);backdrop-filter:blur(14px);z-index:30;position:relative;
+}
+.brand{display:flex;align-items:center;gap:11px}
+.mark{
+  width:34px;height:34px;border-radius:10px;flex:none;
+  background:linear-gradient(145deg,#4a63e8,#2f3fc0);
+  color:#fff;font-weight:700;font-size:13px;letter-spacing:.5px;
+  display:grid;place-items:center;
+  box-shadow:0 4px 12px -4px rgba(59,82,212,.55),inset 0 1px 0 rgba(255,255,255,.28);
+}
+.brand h1{margin:0;font-size:15px;font-weight:650;letter-spacing:-.2px}
+.brand p{margin:0;font-size:11.5px;color:var(--ink3);letter-spacing:.2px}
+.topbar-actions{display:flex;gap:8px;align-items:center}
+.btn{
+  padding:7px 13px;border-radius:8px;font-size:13px;font-weight:520;
+  border:1px solid var(--line);background:#fff;color:var(--ink2);transition:.16s;
+}
+.btn:hover{border-color:#c3cde0;color:var(--ink);background:#fafbfd}
+.btn-primary{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 4px 12px -4px rgba(59,82,212,.5)}
+.btn-primary:hover{background:#3348c4;border-color:#3348c4;color:#fff}
+.btn-sm{padding:5px 10px;font-size:12px;border-radius:7px}
+
+.body{flex:1;min-height:0;display:grid;grid-template-columns:250px minmax(0,1fr) 330px;gap:11px;padding:11px}
+.pane{
+  background:var(--panel);border:1px solid var(--line);border-radius:13px;
+  box-shadow:var(--shadow);display:flex;flex-direction:column;min-height:0;overflow:hidden;
+}
+.pane-head{
+  flex:none;display:flex;align-items:baseline;gap:8px;
+  padding:12px 14px 10px;border-bottom:1px solid var(--line2);
+}
+.pane-head h2{margin:0;font-size:12px;font-weight:650;letter-spacing:.7px;text-transform:uppercase;color:var(--ink2)}
+.pane-head .hint{font-size:11px;color:var(--ink3);margin-left:auto;letter-spacing:.2px}
+.pane-scroll{flex:1;min-height:0;overflow-y:auto;padding:8px 8px 14px}
+
+/* ---------- 点群目录 ---------- */
+.fam{margin-bottom:3px}
+.fam > button{
+  width:100%;display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:7px;
+  text-align:left;color:var(--ink2);font-size:12px;font-weight:600;letter-spacing:.3px;transition:.14s;
+}
+.fam > button:hover{background:var(--line2);color:var(--ink)}
+.fam > button .cnt{margin-left:auto;font-size:10.5px;color:var(--ink3);font-weight:500;
+  background:#f2f5fa;border-radius:5px;padding:1px 5px}
+.fam > button .caret{color:var(--ink3);font-size:9px;transition:transform .18s;display:inline-block;width:8px}
+.fam.open > button .caret{transform:rotate(90deg)}
+.fam-body{display:none;padding:2px 0 6px 4px}
+.fam.open .fam-body{display:block}
+/* 点群块 = 点群标题行 + 同点群分子胶囊（分子为一级可点选项） */
+.pg-block{margin-bottom:1px;border-radius:7px}
+.pg-head{
+  width:100%;display:flex;align-items:center;gap:8px;padding:5px 9px;border-radius:7px;
+  font-size:13px;color:var(--ink2);transition:.14s;position:relative;
+}
+.pg-head:hover{background:#f4f7fc;color:var(--ink)}
+.pg-head .sym{font-family:"Cambria Math",Georgia,serif;font-size:14px;letter-spacing:.3px}
+.pg-head .cnt{margin-left:auto;font-size:10px;color:var(--ink3);background:#f2f5fa;
+  border-radius:5px;padding:1px 5px;font-weight:500}
+.pg-block.active .pg-head{color:var(--brand);font-weight:620}
+.pg-block.active .pg-head .cnt{background:var(--brand-soft);color:var(--brand)}
+.pg-block.active .pg-head::before{
+  content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:2.5px;height:15px;border-radius:2px;background:var(--brand);
+}
+.pg-head.empty{opacity:.38;cursor:default}
+.pg-head.empty:hover{background:none;color:var(--ink2)}
+.mol-chips{display:flex;flex-wrap:wrap;gap:4px;padding:1px 9px 6px 10px}
+.mol-chip{
+  font-size:11px;line-height:1.55;padding:1px 7px;border-radius:5px;border:1px solid var(--line);
+  background:#fff;color:var(--ink3);white-space:nowrap;transition:.14s;
+  max-width:100%;overflow:hidden;text-overflow:ellipsis;
+}
+.mol-chip:hover{border-color:var(--brand);color:var(--brand);background:var(--brand-soft)}
+.mol-chip.active{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+
+/* ---------- 舞台 ---------- */
+.stage{
+  position:relative;border-radius:13px;overflow:hidden;border:1px solid var(--line);
+  box-shadow:var(--shadow);
+  background:radial-gradient(120% 100% at 50% 0%,#ffffff 0%,#f3f6fa 55%,#e7ecf4 100%);
+  min-height:0;
+}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#view.grabbing{cursor:grabbing}
+.stage-hud{
+  position:absolute;inset:11px 11px auto 11px;display:flex;justify-content:space-between;
+  align-items:flex-start;gap:10px;pointer-events:none;
+}
+.hud-left{display:flex;align-items:center;gap:9px;flex-wrap:wrap;pointer-events:auto}
+.chip{
+  padding:4px 10px;border-radius:7px;font-size:12px;font-weight:600;
+  background:rgba(255,255,255,.9);border:1px solid var(--line);
+  backdrop-filter:blur(8px);box-shadow:0 1px 3px rgba(20,30,55,.05);
+}
+.chip-pg{font-family:"Cambria Math",Georgia,serif;font-size:14px;color:var(--brand);
+  border-color:#cdd6fb;background:rgba(238,241,254,.95)}
+#hudName{font-size:12.5px;color:var(--ink2);font-weight:520;
+  background:rgba(255,255,255,.72);padding:4px 10px;border-radius:7px;backdrop-filter:blur(8px)}
+.hud-right{display:flex;gap:6px;pointer-events:auto}
+.icon-btn{
+  width:32px;height:32px;border-radius:8px;display:grid;place-items:center;
+  background:rgba(255,255,255,.9);border:1px solid var(--line);color:var(--ink2);
+  font-size:15px;line-height:1;transition:.15s;backdrop-filter:blur(8px);
+}
+.icon-btn:hover{background:#fff;color:var(--ink);border-color:#c3cde0}
+.icon-btn.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.stage-foot{
+  position:absolute;left:11px;right:11px;bottom:11px;display:flex;justify-content:space-between;
+  align-items:flex-end;gap:10px;pointer-events:none;font-size:11.5px;color:var(--ink3);
+}
+.foot-note{background:rgba(255,255,255,.8);padding:5px 10px;border-radius:7px;
+  backdrop-filter:blur(8px);border:1px solid rgba(224,230,239,.8);line-height:1.45;max-width:70%}
+.foot-note b{color:var(--ink2);font-weight:600}
+.pg-mark{
+  font-family:"Cambria Math",Georgia,serif;font-size:44px;font-weight:600;
+  color:rgba(59,82,212,.07);letter-spacing:1px;line-height:1;user-select:none;
+}
+
+/* ---------- 右面板 ---------- */
+.sec{padding:13px 14px;border-bottom:1px solid var(--line2)}
+.sec:last-child{border-bottom:none}
+.sec-t{display:flex;align-items:center;gap:7px;margin:0 0 9px;font-size:11px;font-weight:650;
+  letter-spacing:.7px;text-transform:uppercase;color:var(--ink3)}
+.sec-t .ln{flex:1;height:1px;background:var(--line2)}
+.mol-title{font-size:17px;font-weight:660;letter-spacing:-.3px;margin:0 0 3px;line-height:1.3}
+.mol-sub{font-size:12px;color:var(--ink3);margin-bottom:9px}
+.mol-sub .fml{font-family:"Cambria Math",Georgia,serif;font-size:13px;color:var(--ink2)}
+.pg-badge{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:8px;
+  background:var(--brand-soft);border:1px solid #d5ddfb;color:var(--brand);
+  font-family:"Cambria Math",Georgia,serif;font-size:16px;font-weight:600;margin-bottom:9px;
+}
+.pg-badge small{font-family:inherit;font-size:10.5px;font-weight:500;color:#7a87dd;letter-spacing:.3px}
+.mol-note{font-size:12.5px;color:var(--ink2);line-height:1.62}
+
+.sym-row{
+  display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;
+  transition:.14s;cursor:pointer;border:1px solid transparent;
+}
+.sym-row:hover{background:#f5f8fd}
+.sym-row.on{background:#f0f5ff;border-color:#d8e2fb}
+.sym-tag{
+  font-family:"Cambria Math",Georgia,serif;font-size:14px;font-weight:600;
+  width:44px;flex:none;letter-spacing:.2px;
+}
+.sym-lbl{font-size:11.5px;color:var(--ink3);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sym-act{display:flex;gap:4px;flex:none;opacity:.55;transition:.14s}
+.sym-row:hover .sym-act,.sym-row.on .sym-act{opacity:1}
+.mini{
+  width:24px;height:24px;border-radius:6px;display:grid;place-items:center;
+  border:1px solid var(--line);background:#fff;color:var(--ink2);font-size:11px;transition:.14s;
+}
+.mini:hover{background:var(--brand);border-color:var(--brand);color:#fff}
+.mini.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.empty-note{font-size:12px;color:var(--ink3);padding:4px 2px;font-style:italic}
+
+.sym-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.tag{font-size:11px;padding:4px 9px;border-radius:6px;border:1px solid;line-height:1.3}
+.tag.yes{background:#eef7f2;border-color:#cfe9db;color:#0d7d52}
+.tag.no{background:#f5f6f9;border-color:#e4e8ef;color:#7d8798}
+.sib-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:11px;
+  padding-top:10px;font-size:11px;color:var(--ink3);border-top:1px dashed var(--line2)}
+.sib{padding:3px 9px;border-radius:6px;border:1px solid var(--line);background:#fff;
+  font-size:11.5px;color:var(--ink2);transition:.14s}
+.sib:hover{border-color:var(--brand);color:var(--brand);background:var(--brand-soft)}
+.toggles{display:flex;gap:4px;margin-left:2px;flex:none}
+.tg{width:23px;height:19px;border-radius:5px;border:1px solid var(--line);background:#fff;
+  font-size:10.5px;color:var(--ink3);display:grid;place-items:center;font-weight:600;transition:.14s}
+.tg.on{background:var(--brand-soft);border-color:#cdd6fb;color:var(--brand)}
+.tg:hover{border-color:#b9c6e6}
+.tip{margin-top:11px;padding:10px 12px;border-radius:9px;font-size:11.5px;line-height:1.7;
+  color:var(--ink3);background:#f7f9fc;border:1px dashed var(--line)}
+.tip b{display:block;color:var(--ink2);font-weight:640;margin-bottom:2px}
+.sym-full{margin-top:9px;padding-top:9px;border-top:1px dashed var(--line2);
+  font-size:11px;line-height:1.65;color:var(--ink3);letter-spacing:.15px}
+.sym-full b{color:var(--ink2);font-weight:640}
+
+/* 全部对称元素汇总（课本写法：C6 · 6C2 · 7σ · i） */
+.sym-formula{
+  margin:2px 0 8px;padding:8px 10px;border-radius:8px;
+  background:#f7f9fd;border:1px solid #e6ecf7;
+  font-family:"Cambria Math",Georgia,serif;font-size:12.5px;color:var(--ink2);
+  letter-spacing:.3px;line-height:1.5;
+}
+.sym-formula .cap{font-family:inherit;font-size:10.5px;color:var(--ink3);
+  letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:3px}
+.sym-formula sub{font-size:.72em}
+
+.result{
+  margin-top:9px;padding:9px 11px;border-radius:9px;font-size:12px;line-height:1.55;
+  background:#f0faf5;border:1px solid #cfeee0;color:#0b7a4e;display:none;
+}
+.result.show{display:block}
+.result.fail{background:#fdf3ec;border-color:#f5ddc8;color:#a35a11}
+.result b{font-weight:660}
+.result code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;
+  background:rgba(255,255,255,.7);padding:1px 5px;border-radius:4px}
+
+/* ---------- 弹层 ---------- */
+.modal{
+  position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;
+  background:rgba(23,30,48,.34);backdrop-filter:blur(5px);padding:20px;
+}
+.modal.show{display:flex;animation:fade .18s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet{
+  width:min(720px,100%);max-height:86vh;overflow:hidden;background:#fff;border-radius:16px;
+  box-shadow:0 30px 80px -20px rgba(15,25,50,.4);display:flex;flex-direction:column;
+  animation:pop .22s cubic-bezier(.2,.9,.3,1.2);
+}
+@keyframes pop{from{transform:translateY(12px) scale(.985);opacity:0}to{transform:none;opacity:1}}
+.sheet-head{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line2)}
+.sheet-head h3{margin:0;font-size:15px;font-weight:650}
+.sheet-head .x{margin-left:auto;width:28px;height:28px;border-radius:7px;color:var(--ink3);font-size:16px}
+.sheet-head .x:hover{background:var(--line2);color:var(--ink)}
+.sheet-body{padding:20px;overflow-y:auto;min-height:210px}
+
+.wiz-q{font-size:15px;font-weight:600;margin:0 0 4px;line-height:1.5}
+.wiz-hint{font-size:12.5px;color:var(--ink3);margin:0 0 16px;line-height:1.6}
+.wiz-opts{display:grid;gap:9px}
+.wiz-opt{
+  display:flex;align-items:center;gap:11px;padding:12px 15px;border-radius:10px;
+  border:1px solid var(--line);background:#fff;text-align:left;transition:.15s;width:100%;
+}
+.wiz-opt:hover{border-color:#b9c6e6;background:#f8fafd;transform:translateX(2px)}
+.wiz-opt .k{
+  width:22px;height:22px;flex:none;border-radius:6px;background:var(--brand-soft);
+  color:var(--brand);font-size:11px;font-weight:700;display:grid;place-items:center;
+}
+.wiz-opt .tx{font-size:13.5px;font-weight:520}
+.wiz-opt .tx small{display:block;font-size:11.5px;color:var(--ink3);font-weight:400;margin-top:1px}
+.wiz-crumb{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.wiz-crumb span{font-size:11px;padding:3px 8px;border-radius:6px;background:#f2f5fa;color:var(--ink3)}
+.wiz-crumb span b{color:var(--ink2);font-weight:600}
+.wiz-done{text-align:center;padding:10px 0 4px}
+.wiz-done .big{
+  font-family:"Cambria Math",Georgia,serif;font-size:52px;font-weight:600;color:var(--brand);
+  line-height:1;margin-bottom:10px;letter-spacing:1px;
+}
+.wiz-done h4{margin:0 0 6px;font-size:17px;font-weight:650}
+.wiz-done p{margin:0 auto 20px;font-size:13px;color:var(--ink2);max-width:440px;line-height:1.65}
+.wiz-nav{display:flex;gap:9px;justify-content:center;margin-top:18px}
+
+.about-grid{display:grid;gap:14px}
+.about-grid h4{margin:0 0 5px;font-size:13px;font-weight:650}
+.about-grid p{margin:0;font-size:12.5px;color:var(--ink2);line-height:1.68}
+.about-grid code{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;
+  background:#f2f5fa;padding:1px 5px;border-radius:4px;color:var(--brand)}
+
+@media (max-width:1180px){
+  .body{grid-template-columns:1fr;grid-template-rows:auto minmax(240px,1fr) minmax(0,38vh);
+    padding:9px;gap:9px;overflow:hidden}
+  /* 左栏变为顶部横向点群条 */
+  .pane-left{display:flex;border-radius:12px;height:auto}
+  .pane-left .pane-head{display:none}
+  .pane-left .pane-scroll{
+    display:flex;align-items:center;gap:5px;padding:8px 9px;
+    overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
+  }
+  .pane-left .pane-scroll::-webkit-scrollbar{display:none}
+  .fam{flex:0 0 auto;display:flex;margin:0}
+  .fam > button{display:none}
+  .fam-body{flex:0 0 auto;display:flex!important;gap:5px;padding:0}
+  .pg-block{flex:0 0 auto;display:flex;margin:0}
+  .pg-head{flex:0 0 auto;width:auto;white-space:nowrap;border:1px solid var(--line);
+    border-radius:7px;padding:5px 11px;font-size:12px;background:#fff;
+    line-height:1.35;height:32px;align-items:center}
+  .pg-head .cnt{display:none}
+  .pg-block.active .pg-head{background:var(--brand-soft);border-color:#c9d3f7}
+  .pg-block.active .pg-head::before{display:none}
+  /* 窄屏横向空间有限，分子胶囊收起；同点群切换走右侧「同点群」行 */
+  .mol-chips{display:none}
+  .stage{min-height:0}
+  .pane-right{max-height:38vh;overflow:hidden;border-radius:12px}
+  .pane-right .pane-scroll{overflow-y:auto}
+  .pg-mark{display:none}
+}
+@media (max-width:820px){
+  .topbar{height:52px;padding:0 12px}
+  .brand p{display:none}
+  .brand h1{font-size:14px}
+  .topbar-actions .btn{padding:6px 10px;font-size:12px}
+  .body{grid-template-rows:auto minmax(210px,1fr) minmax(0,42vh);padding:7px;gap:7px}
+  .pane-right .sec{padding:10px 12px}
+  .mol-title{font-size:15px}
+  .mol-note{font-size:12px;line-height:1.55}
+  .stage-foot{font-size:10.5px}
+  .stage-hud{inset:8px 8px auto 8px}
+  .sheet{width:100%;max-height:90vh}
+  .sheet-body{padding:16px;min-height:0}
+  .wiz-done .big{font-size:42px}
+  .wiz-q{font-size:14px}
+}
+</style>
+<!-- clarity:begin -->
+<script>
+/* Microsoft Clarity —— 项目 ID 由 config/distribution.json 在构建时注入，源码中不硬编码 */
+(function(){
+  var id = "__CLARITY_PROJECT_ID__";
+  if(!id || id.indexOf("__") === 0) return;
+  (function(c,l,a,r,i,t,y){
+    c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+    t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+    y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+  })(window,document,"clarity","script",id);
+  /* 发布目录带版本 hash：用固定标签把各版本会话归到同一页面，便于汇总热力图 */
+  window.clarity("set","page","point-group-lab");
+  window.clarity("set","app","point-group-lab");
+})();
+</script>
+<!-- clarity:end -->
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">PG</div>
+      <div>
+        <h1>分子点群实验室</h1>
+        <p>Molecular Point Group Lab · 对称元素 · 对称操作 · 点群判定</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn" id="btnWizard">判定向导</button>
+      <button class="btn" id="btnAbout">关于</button>
+    </div>
+  </header>
+
+  <main class="body">
+    <aside class="pane pane-left">
+      <div class="pane-head"><h2>点群索引</h2><span class="hint" id="molCount"></span></div>
+      <div class="pane-scroll" id="catalog"></div>
+    </aside>
+
+    <section class="stage">
+      <canvas id="view"></canvas>
+      <div class="stage-hud">
+        <div class="hud-left">
+          <span class="chip chip-pg" id="hudPg">—</span>
+          <span id="hudName">—</span>
+        </div>
+        <div class="hud-right">
+          <button class="icon-btn" id="btnSpin" title="自动旋转">⟳</button>
+          <button class="icon-btn" id="btnReset" title="重置视角">⌖</button>
+        </div>
+      </div>
+      <div class="stage-foot">
+        <div class="foot-note" id="footNote">拖动旋转 · 滚轮缩放 · 双击复位 · 点击右侧元素高亮</div>
+        <div class="pg-mark" id="pgMark">—</div>
+      </div>
+    </section>
+
+    <aside class="pane pane-right">
+      <div class="pane-scroll" style="padding:0">
+        <div class="sec">
+          <div class="mol-title" id="molTitle">—</div>
+          <div class="mol-sub" id="molSub"></div>
+          <div class="pg-badge" id="pgBadge">—</div>
+          <p class="mol-note" id="molNote"></p>
+          <div class="sym-tags" id="symTags"></div>
+          <div id="sibBox"></div>
+        </div>
+        <div class="sec">
+          <h3 class="sec-t">对称元素 <span class="ln"></span>
+            <span style="font-size:10px;color:var(--ink3);text-transform:none;letter-spacing:0">点击行高亮</span>
+          </h3>
+          <div id="symList"></div>
+          <div class="result" id="opResult"></div>
+          <div class="tip" id="opTip">
+            <b>▶ 播放对称操作</b>
+            分子会复制一份，沿<b>真实的变换路径</b>移动到操作后的方位，
+            然后自动检验它与原结构是否完全重合。
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="modal" id="modalWizard">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h3>点群判定向导</h3>
+      <button class="x" data-close>✕</button>
+    </div>
+    <div class="sheet-body" id="wizBody"></div>
+  </div>
+</div>
+
+<div class="modal" id="modalAbout">
+  <div class="sheet" style="width:min(560px,100%)">
+    <div class="sheet-head">
+      <h3>关于本页</h3>
+      <button class="x" data-close>✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="about-grid">
+        <div>
+          <h4>这是什么</h4>
+          <p>一个纯前端、零依赖的分子点群教学可视化工具。所有分子几何由程序化坐标生成，对称操作使用真实的旋转矩阵（Rodrigues 公式）、镜面反射与中心反演计算，并对操作结果做重合度验证。</p>
+        </div>
+        <div>
+          <h4>对称元素怎么来的</h4>
+          <p>不靠手工标。<b>每个分子的对称元素都由几何反推得出</b>：从原子坐标生成候选方向（原子位置、原子两两的和/差/中点、体对角与环心方向），逐一用全部原子做「变换后最近同类原子」偏差检验，偏差 &lt; 0.02 Å 才收录。因此苯会给出完整的 <b>C₆ · 6C₂ · 7σ · i</b>，C₆₀ 给出 <b>6C₅ · 10C₃ · 15C₂ · 15σ · i</b>——既不会漏，也不会凭空多出元素。唯一的例外是<b>直线型分子</b>：对称元素有无穷多个，没法逐个检验，直接按课本写法记为 C<sub>∞</sub> · ∞σ<sub>v</sub>（D<sub>∞</sub>h 再加 ∞C₂ · σh · i），镜面只画 1 个代表。</p>
+        </div>
+        <div>
+          <h4>怎么用</h4>
+          <p>左侧按族浏览：每个点群下面直接排着该组的<b>全部分子胶囊</b>，点一下就切换，不用再绕道右侧；点群行本身则载入组内第一个分子。中间拖动查看立体结构 → 右侧点击任一对称元素高亮显示（同类元素会一起亮），按 <code>▶</code> 播放该对称操作：分子会复制一份，沿真实变换路径移动到操作后的位置，并给出与原始结构的最大偏差。</p>
+          <p>镜面超过 7 张时会自动只画 4 张均匀分布的代表，避免叠成一片雾；点击对应的行即可看全部。</p>
+        </div>
+        <div>
+          <h4>判定向导</h4>
+          <p>按《结构化学》标准流程逐级提问：线性 → 多重高阶轴 → 最高次主轴 → 是否有 n 个 C₂⊥Cn → σh / σv / σd，最终给出点群并直达对应模型。</p>
+        </div>
+        <div>
+          <h4>说明</h4>
+          <p>目前收录 <b>71 个分子、27 个点群</b>，案例全部取自《结构化学》第四章「分子的对称性」课件。C<sub>n</sub>v 族与 D<sub>n</sub>h 族是课件案例最密集的两族，收录也最全 —— C<sub>2</sub>v 13 个（H₂O、SO₂、NO₂、HCHO、丙酮、呋喃、吡啶、4-氯吡啶、氯苯、环戊烯、顺式丁二烯、二氯甲烷、船式环己烷）、C<sub>3</sub>v 5 个（NH₃、CHCl₃、三聚甲醛、一氯甲烷、奎宁环）、C<sub>4</sub>v 3 个（IF₅、SF₅Cl、B₅H₉）、C<sub>5</sub>v 1 个；D<sub>2</sub>h 6 个（乙烯、萘、对二氯苯、对苯醌、草酸根、吡嗪）、D<sub>3</sub>h 5 个（BF₃、PCl₅、环丙烷、重叠式乙烷、三乙烯二胺）、D<sub>4</sub>h 2 个（XeF₄、[PtCl₄]²⁻）、D<sub>5</sub>h 与 D<sub>6</sub>h 各有代表（二茂铁、苯）。直线型分子单独成组：<b>C<sub>∞</sub>v 5 个</b>（HCl、CO、HCN、N₂O、COS）、<b>D<sub>∞</sub>h 8 个</b>（H₂、N₂、C₂H₂、CO₂、CS₂、XeF₂、I₃⁻、[Ag(CN)₂]⁻）—— 这两族只差一个反演中心 i。此外还有 SF₆、立方烷、C₆₀、椅式环己烷、丙二烯、环八硫等。</p>
+          <p>分子坐标为教学示意构型，键长键角取自常见实验值并做对称化处理，用于演示点群归属，不作为量化计算输入。</p>
+          <p><b>访问统计</b>：本页接入 Microsoft Clarity 匿名行为统计（点击、滚动与页面热力图），用于了解哪些分子和对称操作最常被查看；不收集姓名、学号等个人信息，也不含登录功能。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   0. 基础数学
+   ============================================================ */
+const D2R = Math.PI / 180;
+const add = (a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+const sub = (a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+const mul = (a,s)=>[a[0]*s,a[1]*s,a[2]*s];
+const dot = (a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross = (a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const len = a=>Math.hypot(a[0],a[1],a[2]);
+const norm = a=>{const l=len(a)||1;return mul(a,1/l)};
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const lerp=(a,b,t)=>a+(b-a)*t;
+const lerp3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
+
+/* Rodrigues 旋转：向量 p 绕单位轴 k 旋转 ang */
+function rot(p,k,ang){
+  const c=Math.cos(ang), s=Math.sin(ang), kv=cross(k,p), kd=dot(k,p)*(1-c);
+  return [p[0]*c+kv[0]*s+k[0]*kd, p[1]*c+kv[1]*s+k[1]*kd, p[2]*c+kv[2]*s+k[2]*kd];
+}
+/* 关于过点 pt、法向 n 的平面反射 */
+function mirror(p,n,pt){
+  pt = pt || [0,0,0];
+  const d = dot(sub(p,pt),n);
+  return sub(p, mul(n, 2*d));
+}
+/* 关于点 c 的反演 */
+function invert(p,c){ c = c||[0,0,0]; return [2*c[0]-p[0],2*c[1]-p[1],2*c[2]-p[2]]; }
+
+/* 生成与 n 正交的两个单位基向量 */
+function basis(n){
+  const a = Math.abs(n[0])<0.9 ? [1,0,0] : [0,1,0];
+  const u = norm(cross(n,a));
+  return [u, norm(cross(n,u))];
+}
+
+/* ============================================================
+   1. 元素表
+   ============================================================ */
+const EL = {
+  H :{c:'#eef1f6', e:'#aab3c2', r:.245, h:'氢'},
+  B :{c:'#f0a3a3', e:'#a85f5f', r:.375, h:'硼'},
+  C :{c:'#3d4450', e:'#1b2028', r:.360, h:'碳'},
+  N :{c:'#4269e8', e:'#20399a', r:.350, h:'氮'},
+  O :{c:'#e8503f', e:'#97241a', r:.345, h:'氧'},
+  F :{c:'#8ad857', e:'#3f8b1e', r:.310, h:'氟'},
+  P :{c:'#ef8a34', e:'#9c4c10', r:.410, h:'磷'},
+  S :{c:'#e8cf3a', e:'#98840f', r:.410, h:'硫'},
+  Cl:{c:'#3ec472', e:'#1a6d3c', r:.385, h:'氯'},
+  Br:{c:'#a9553f', e:'#63291a', r:.420, h:'溴'},
+  I :{c:'#8f5bd0', e:'#4a2578', r:.440, h:'碘'},
+  Xe:{c:'#3fb0c4', e:'#1a6a78', r:.445, h:'氙'},
+  Fe:{c:'#dd7c3c', e:'#8a3f13', r:.445, h:'铁'},
+  Ru:{c:'#3f9d8e', e:'#1c5d53', r:.445, h:'钌'},
+  Pt:{c:'#9aa4b0', e:'#5a6472', r:.460, h:'铂'},
+  Ag:{c:'#c6cbd4', e:'#727989', r:.455, h:'银'}
+};
+/* 共价半径（Å），用于自动判键 */
+const COV = {H:.31,B:.84,C:.76,N:.71,O:.66,F:.57,P:1.07,S:1.05,Cl:1.02,Br:1.20,
+             I:1.39,Xe:1.40,Fe:1.32,Ru:1.46,Pt:1.36,Ag:1.45};
+
+/* ============================================================
+   2. 对称元素构造助手
+   ============================================================ */
+const AX = (n,dir,cls)=>({n, dir:norm(dir), cls:cls||'main'});
+/* inf：无穷多等价方向，只画 1 个代表（线性分子的 ∞σv / ∞C₂） */
+const PL = (normal,cls,pt,inf)=>({normal:norm(normal), cls:cls||'v', pt:pt||[0,0,0], inf:!!inf});
+
+/* 线性分子：C∞ 轴 + 无穷多含轴 σv（画 1 个代表）；有 i 即 D∞h，多一个 σh。
+   无穷多元素无法逐一列举，故走 linear:true 短路，不参与 deriveSym 几何推导。 */
+const LIN = (dih, axis)=>{
+  const d = norm(axis || [1,0,0]);
+  /* 含轴镜面的法线必须 ⟂ 轴；σh 的法线则 ∥ 轴 */
+  const pv = Math.abs(d[0]) > 0.9 ? [0,1,0] : [1,0,0];
+  const planes = [PL(pv,'v',[0,0,0],true)];
+  if(dih) planes.unshift(PL(d,'h',[0,0,0],true));
+  return {axes:[AX(99,d,'main')], planes, center: dih?[0,0,0]:null, linear:true};
+};
+
+/* 绕 z 轴均匀分布的 n 个单位方向，起始角 off */
+function ringDirs(n,off){
+  off = off||0;
+  const out=[];
+  for(let i=0;i<n;i++){
+    const a = off + i*2*Math.PI/n;
+    out.push([Math.cos(a),Math.sin(a),0]);
+  }
+  return out;
+}
+
+/* ============================================================
+   2.5 对称元素自动推导（几何自证）
+   ------------------------------------------------------------
+   对称元素不靠手工枚举，而是从原子坐标反推：
+     L1  原子位置方向 / 坐标轴 / 骨架种子（如 C60 的二十面体顶点）
+     L2  原子两两相加、相减、取中点
+     L3  L2 的和向量再加一个原子（补出体对角线、环心方向）
+   每个候选方向都用全部原子做「变换后最近同类原子」偏差检验，
+   偏差 < 0.02 Å 才算成立。因此不会漏项，也不会凭空多出元素。
+   ============================================================ */
+const SYM_TOL = 0.02;
+
+/* 变换后与原子的最大偏差；任一同种原子对不上就提前返回 */
+function symDev(atoms, f){
+  let worst = 0;
+  for(const a of atoms){
+    const q = f(a.p);
+    let best = 1e9;
+    for(const b of atoms){
+      if(b.el !== a.el) continue;
+      const dx=q[0]-b.p[0], dy=q[1]-b.p[1], dz=q[2]-b.p[2];
+      const d = dx*dx+dy*dy+dz*dz;
+      if(d < best) best = d;
+    }
+    best = Math.sqrt(best);
+    if(best > SYM_TOL) return best;
+    if(best > worst) worst = best;
+  }
+  return worst;
+}
+
+/* 方向去重：d 与 -d 视为同一条轴。用哈希桶，避免 O(n²) 拖慢高对称分子 */
+function uniqDirs(list){
+  const bucket = new Map(), out=[];
+  for(const d of list){
+    let v=d;
+    const ax = Math.abs(v[0])>1e-6 ? 0 : (Math.abs(v[1])>1e-6 ? 1 : 2);
+    if(v[ax] < 0) v = [-v[0],-v[1],-v[2]];
+    const key = Math.round(v[0]*500)+','+Math.round(v[1]*500)+','+Math.round(v[2]*500);
+    const arr = bucket.get(key);
+    if(arr){
+      if(arr.some(q=>Math.abs(Math.abs(dot(q,d))-1) < 2e-3)) continue;
+      arr.push(d);
+    } else {
+      bucket.set(key, [d]);
+    }
+    out.push(d);
+  }
+  return out;
+}
+
+function deriveSym(atoms, seed){
+  /* --- 候选方向 --- */
+  const pool = [[1,0,0],[0,1,0],[0,0,1]];
+  (seed||[]).forEach(d=>{ if(len(d)>0.2) pool.push(norm(d)); });
+  atoms.forEach(a=>{ if(len(a.p)>0.25) pool.push(norm(a.p)); });
+  const L1 = uniqDirs(pool);
+
+  const n = atoms.length;
+  const raw2=[];
+  for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){
+    const s = add(atoms[i].p, atoms[j].p);
+    if(len(s)>0.25) raw2.push(norm(s));
+    const d = sub(atoms[i].p, atoms[j].p);
+    if(len(d)>0.25) raw2.push(norm(d));
+    const m = mul(s,0.5);
+    if(len(m)>0.25) raw2.push(norm(m));
+  }
+  const L2 = uniqDirs(raw2);
+
+  /* L3：保持原始尺度求和，否则归一化后方向会偏。
+     有骨架种子时只在种子内部组合（C₆₀：顶点和 → 棱心 → 面心），避免全量组合 */
+  const raw3=[];
+  if(seed && seed.length){
+    const sd = seed.map(norm);
+    for(let i=0;i<sd.length;i++) for(let j=i+1;j<sd.length;j++){
+      const base = add(sd[i], sd[j]);
+      for(let k=0;k<sd.length;k++){
+        const s = add(base, sd[k]);
+        if(len(s)>0.25) raw3.push(norm(s));
+      }
+    }
+  } else {
+    for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){
+      const base = add(atoms[i].p, atoms[j].p);
+      for(let k=0;k<n;k++){
+        const s = add(base, atoms[k].p);
+        if(len(s)>0.25) raw3.push(norm(s));
+      }
+    }
+  }
+  const L3 = uniqDirs(raw3);
+
+  const dirs = L1.concat(L2, L3);
+
+  /* --- 旋转轴：取每个方向的最高阶 --- */
+  const found=[];
+  for(const d of dirs){
+    let best=0;
+    for(const k of [8,6,5,4,3,2]){
+      if(symDev(atoms, p=>rot(p,d,2*Math.PI/k)) < SYM_TOL){ best=k; break; }
+    }
+    if(best) found.push({n:best, d});
+  }
+  found.sort((a,b)=>b.n-a.n);
+  const A=[];
+  for(const ax of found){
+    if(!A.some(q=>Math.abs(Math.abs(dot(q.d,ax.d))-1)<2e-3)) A.push({n:ax.n, d:ax.d});
+  }
+  /* 主轴取阶数最高者；若最高阶只有 2（D2h / D2d / D2），则优先取与 S₄ 共线的那条
+     ——丙二烯的真主轴是 S₄，沿轴的那条 C₂ 与它共线，仍算主轴，另两条才是 C₂′ */
+  const nMax = A.length ? A[0].n : 0;
+  const snDirs = [];
+  if(nMax === 2){
+    /* S₄ 存在 ⇒ 沿该方向必有 C₂，所以只需在已找到的轴里查，不必扫全部候选方向 */
+    for(const ax of A){
+      for(const k of [4,8,12]){
+        if(symDev(atoms, p=>mirror(rot(p,ax.d,2*Math.PI/k),ax.d)) < SYM_TOL){
+          if(!snDirs.some(q=>Math.abs(Math.abs(dot(q,ax.d))-1) < 2e-3)) snDirs.push(norm(ax.d));
+          break;
+        }
+      }
+    }
+  }
+  let mainIdx = 0;
+  if(nMax === 2 && snDirs.length){
+    const k = A.findIndex(a=>snDirs.some(sd=>Math.abs(Math.abs(dot(a.d,sd))-1) < 2e-3));
+    if(k >= 0) mainIdx = k;
+  }
+  const axes = A.map((a,i)=>({
+    n:a.n, dir:a.d,
+    cls: (i===mainIdx && a.n>1) ? 'main' : 'perp'
+  }));
+  const mainDir = ((axes.find(a=>a.cls==='main')||{}).dir) || (axes[0]?axes[0].dir:[0,0,1]);
+
+  /* --- 镜面 --- */
+  const hasI = symDev(atoms, invert) < SYM_TOL;
+  const mainDirs = axes.filter(a=>a.cls==='main').map(a=>a.dir);
+  /* C₂⊥：只取与主轴不共线的 C₂（水只有主轴本身，不能算作 C₂⊥） */
+  const c2dirs = axes.filter(a=>a.n===2 && Math.abs(dot(a.dir,mainDir))<0.9).map(a=>a.dir);
+  /* 再分两类：穿过原子的 C₂′（沿成键方向）与穿过键中点的 C₂″ */
+  const throughAtom = d => atoms.some(a=>{
+    const L = len(a.p);
+    if(L < 0.3) return false;
+    const proj = dot(a.p, d);
+    if(Math.abs(proj) < 0.6) return false;
+    return len(sub(a.p, mul(d, proj))) < 0.25;
+  });
+  const c2prime = c2dirs.filter(throughAtom);
+  /* 主轴为 C₂ 时没有"对角"可言：有 σh 就是 D2h（含轴镜面记 σv），
+     无 σh 而另有 S₄ 才是 D2d（含轴镜面记 σd） */
+  const hasH0 = symDev(atoms, p=>mirror(p,mainDir)) < SYM_TOL;
+  const planes=[];
+  for(const d of dirs){
+    if(symDev(atoms, p=>mirror(p,d)) < SYM_TOL){
+      const nv = norm(d);
+      if(planes.some(q=>Math.abs(Math.abs(dot(q.normal,nv))-1)<2e-3)) continue;
+      let cls;
+      if(mainDirs.some(md=>Math.abs(dot(nv,md)) > 0.995)){
+        cls = 'h';                                   /* 法线 ∥ 任一条主轴 → σh */
+      } else if(!c2dirs.length){
+        cls = 'v';                                   /* 无 C₂⊥ 的 Cnv：一律 σv */
+      } else if(nMax === 2){
+        cls = hasH0 ? 'v' : 'd';                     /* D2h → σv；D2d → σd */
+      } else if(c2prime.some(c=>Math.abs(dot(nv,c)) < 0.18)){
+        cls = 'v';                                   /* 平面含一条 C₂′（穿过原子）→ σv */
+      } else {
+        cls = 'd';                                   /* 平分 C₂ 夹角、只含 C₂″ → σd */
+      }
+      planes.push({normal:nv, pt:[0,0,0], cls});
+    }
+  }
+  /* Dnh（n 为奇数）只有一组竖直镜面，课本一律记作 σv；
+     若按"是否含 C₂′"判会把 DABCO、重叠式乙烷误标成 σd，这里统一纠正 */
+  if(nMax % 2 === 1 && planes.some(p=>p.cls==='h')){
+    planes.forEach(p=>{ if(p.cls==='d') p.cls='v'; });
+  }
+  /* σh 排在最前，便于渲染与面板展示 */
+  planes.sort((p,q)=>(p.cls==='h'?0:1)-(q.cls==='h'?0:1));
+
+  /* --- 独立映轴：按课本只列 S₄ / S₈ / S₁₂（S₆、S₁₀ 恒与 C₃、C₅ 共线，不独立） --- */
+  const sn=[];
+  for(const ax of axes){
+    for(const k of [4,8,12]){
+      if(symDev(atoms, p=>mirror(rot(p,ax.dir,2*Math.PI/k),ax.dir)) < SYM_TOL){
+        if(sn.some(q=>Math.abs(Math.abs(dot(q.dir,ax.dir))-1)<2e-3)) continue;
+        sn.push({n:k, dir:ax.dir});
+      }
+    }
+  }
+
+  return {axes, planes, sn, center: hasI ? [0,0,0] : null, fromGeo:true};
+}
+
+/* 推导结果按分子缓存；C₆₀ 这类高对称分子单次约 0.6 s，后台预热 */
+const SYM_CACHE = {};
+function symOf(m){
+  if(!m) return {axes:[],planes:[],sn:[],center:null};
+  if(m.sym && m.sym.linear) return m.sym;      /* 线性分子无穷多元素，不走推导 */
+  if(SYM_CACHE[m.id]) return SYM_CACHE[m.id];
+  let r;
+  try{ r = deriveSym(m.atoms, m.seed); }
+  catch(e){ r = m.sym || {axes:[],planes:[],sn:[],center:null}; }
+  SYM_CACHE[m.id] = r;
+  return r;
+}
+
+/* ============================================================
+   3. 分子构造（坐标全部程序化生成）
+   ============================================================ */
+/* 自动判键 */
+function autoBonds(atoms){
+  const bonds=[];
+  for(let i=0;i<atoms.length;i++){
+    for(let j=i+1;j<atoms.length;j++){
+      const a=atoms[i], b=atoms[j];
+      const d=len(sub(a.p,b.p));
+      const lim=(COV[a.el]+COV[b.el])*1.22;
+      if(d < lim && d > 0.3) bonds.push([i,j]);
+    }
+  }
+  return bonds;
+}
+
+/* 统一封装 */
+function M(o){
+  const atoms = o.atoms.map(a=>({el:a[0], p:[a[1],a[2],a[3]]}));
+  return {
+    id:o.id, name:o.name, en:o.en, f:o.f, pg:o.pg, note:o.note,
+    geo:o.geo || '',
+    atoms, bonds:autoBonds(atoms),
+    sym:o.sym || {axes:[],planes:[],center:null},
+    seed:o.seed || null,
+    view:o.view || null,
+    noSym:!!o.noSym
+  };
+}
+
+const MOLS = [];
+
+/* ---- C1：溴氯氟甲烷 ---- */
+(()=>{
+  const t=[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]].map(norm);
+  MOLS.push(M({
+    id:'chfclbr', name:'溴氯氟甲烷', en:'bromo-chloro-fluoro-methane', f:'CHFClBr', pg:'C1', geo:'四面体形',
+    note:'中心碳连接 H、F、Cl、Br 四个互不相同的取代基。无论如何旋转、反映或反演，都无法让分子与原结构完全重合——除恒等操作 E 外没有任何对称元素，是最"不对称"的分子。',
+    atoms:[
+      ['C',0,0,0],
+      ['H',...mul(t[0],1.09)],['F',...mul(t[1],1.35)],
+      ['Cl',...mul(t[2],1.78)],['Br',...mul(t[3],1.94)]
+    ]
+  }));
+})();
+
+/* ---- Ci：反式-1,2-二氯-1,2-二溴乙烷 ---- */
+(()=>{
+  const h=0.9428, cx=0.77;
+  const u1=[-1/3,h,0], u2=[-1/3,-h/2,h*0.8660], u3=[-1/3,-h/2,-h*0.8660];
+  const A=[[-cx,0,0]], B=[[cx,0,0]];
+  MOLS.push(M({
+    id:'c2h2br2cl2', name:'反式-1,2-二溴-1,2-二氯乙烷', en:'anti-1,2-dibromo-1,2-dichloroethane', f:'C2H2Br2Cl2', pg:'Ci', geo:'反式平面形',
+    note:'两个手性碳互为镜像，但在分子内以反演方式配对。分子中心存在一个反演中心 i：每个原子穿过中心后在等距离处都能找到同种原子。注意它没有 C₂ 轴、也没有镜面——i 与 C₂、σ 并不互相蕴含。',
+    atoms:[
+      ['C',-cx,0,0],
+      ['H', -cx+u1[0]*1.09, u1[1]*1.09, u1[2]*1.09],
+      ['Cl',-cx+u2[0]*1.78, u2[1]*1.78, u2[2]*1.78],
+      ['Br',-cx+u3[0]*1.94, u3[1]*1.94, u3[2]*1.94],
+      ['C', cx,0,0],
+      ['H',  cx-u1[0]*1.09, -u1[1]*1.09, -u1[2]*1.09],
+      ['Cl', cx-u2[0]*1.78, -u2[1]*1.78, -u2[2]*1.78],
+      ['Br', cx-u3[0]*1.94, -u3[1]*1.94, -u3[2]*1.94]
+    ],
+    sym:{axes:[],planes:[],center:[0,0,0]}
+  }));
+})();
+
+/* ---- Cs：亚硫酰氯 SOCl2 ---- */
+(()=>{
+  /* S 为 sp3 中心，孤对电子占第四个顶点；O 朝上，两个 Cl 向下张开，
+     镜面为 xz 平面（包含 S、O 并平分 Cl—S—Cl）。O、Cl、Cl 三配体不共面。 */
+  const sa=Math.sin(106*D2R), ca=Math.cos(106*D2R);
+  const at=[['S',0,0,0],['O',0,1.45,0]];      /* O 朝上 */
+  [42,138].forEach(d=>{                        /* 两个 Cl 向下、左右张开并略朝前 */
+    const a=d*D2R;
+    at.push(['Cl', 2.08*sa*Math.cos(a), 2.08*ca, 2.08*sa*Math.sin(a)]);
+  });
+  MOLS.push(M({
+    id:'socl2', name:'亚硫酰氯', en:'thionyl chloride', f:'SOCl2', pg:'Cs', geo:'三角锥形',
+    note:'S 上孤对电子占四面体的一个顶点，O 向下、两个 Cl 向下张开——三个配体并不共面。唯一的对称元素是包含 S=O 键并平分 Cl—S—Cl 的镜面 σ。注意：把三个配体误放共面会"凭空"多出一条 C₂ 轴，点群就错了。',
+    atoms:at,
+    sym:{axes:[], planes:[PL([1,0,0],'v')], center:null}
+  }));
+})();
+
+/* ---- C∞v：HCl ---- */
+MOLS.push(M({
+  id:'hcl', name:'氯化氢', en:'hydrogen chloride', f:'HCl', pg:'C∞v', geo:'直线形',
+  note:'异核双原子分子，键轴本身就是一条 C∞ 轴：绕它转任意角度都重合。但它没有垂直于键轴的 C₂，也没有 σh 和 i，因此属于 C∞v。所有极性线性分子（CO、HCN、NO）都在此。',
+  atoms:[['H',-0.64,0,0],['Cl',0.64,0,0]],
+  sym:LIN(false)
+}));
+
+/* ---- D∞h：CO2 ---- */
+MOLS.push(M({
+  id:'co2', name:'二氧化碳', en:'carbon dioxide', f:'CO2', pg:'D∞h', geo:'直线形',
+  note:'同核（或对称的）线性分子。除 C∞ 轴外还含一个反演中心 i、σh 与无穷多个含轴的 σv。C∞ 轴 + i 意味着垂直于轴存在无穷多条 C₂，这是 D∞h 与 C∞v 的本质区别。',
+  atoms:[['O',-1.16,0,0],['C',0,0,0],['O',1.16,0,0]],
+  sym:LIN(true)
+}));
+
+/* ---- C2：过氧化氢 ---- */
+(()=>{
+  const ox=0.7375, oh=0.95, ang=100*D2R;
+  const d1=[Math.cos(ang), Math.sin(ang)*0.5, Math.sin(ang)*0.866];
+  const h1=[-ox+d1[0]*oh, d1[1]*oh, d1[2]*oh];
+  const h2=[ox-d1[0]*oh, d1[1]*oh, -d1[2]*oh];
+  MOLS.push(M({
+    id:'h2o2', name:'过氧化氢', en:'hydrogen peroxide', f:'H2O2', pg:'C2', geo:'非平面扭曲形',
+    note:'非平面构象（二面角约 112°）。唯一的高次轴是一条垂直于 O—O 键、平分它的 C₂ 轴。既无镜面也无反演中心——所以 H₂O₂ 是手性的，这也是它旋光性的来源。',
+    atoms:[['O',-ox,0,0],['H',...h1],['O',ox,0,0],['H',...h2]],
+    sym:{axes:[AX(2,[0,1,0],'main')], planes:[], center:null}
+  }));
+})();
+
+/* ---- C3：三苯基膦（三重螺旋桨构象） ---- */
+(()=>{
+  /* P 上三条 P—C 键均布在 C₃ 轴周围（∠C—P—C ≈ 103°），
+     三个苯环绕各自 P—C 键同向扭转 30° → 三重螺旋桨。 */
+  const beta=Math.acos(0.4282), sb=Math.sin(beta), cb=Math.cos(beta);
+  const dPC=1.83, dCC=1.39, dCH=1.08, chi=30*D2R;
+  const atoms=[['P',0,0,0]];
+  for(let k=0;k<3;k++){
+    const az=k*120*D2R;
+    const e1=[sb*Math.cos(az), sb*Math.sin(az), -cb];              /* P→C1 方向 */
+    const cen=[e1[0]*(dPC+dCC), e1[1]*(dPC+dCC), e1[2]*(dPC+dCC)]; /* 环心 */
+    let e2=[Math.cos(az)*cb, Math.sin(az)*cb, sb];                 /* 与 e1 垂直 */
+    const cc=Math.cos(chi), ss=Math.sin(chi);
+    const cr=[e1[1]*e2[2]-e1[2]*e2[1], e1[2]*e2[0]-e1[0]*e2[2], e1[0]*e2[1]-e1[1]*e2[0]];
+    e2=[e2[0]*cc+cr[0]*ss, e2[1]*cc+cr[1]*ss, e2[2]*cc+cr[2]*ss];  /* 绕 e1 扭转 χ */
+    for(let i=0;i<6;i++){
+      const a=i*60*D2R;
+      const b=[-e1[0]*Math.cos(a)+e2[0]*Math.sin(a),
+               -e1[1]*Math.cos(a)+e2[1]*Math.sin(a),
+               -e1[2]*Math.cos(a)+e2[2]*Math.sin(a)];
+      atoms.push(['C', cen[0]+dCC*b[0], cen[1]+dCC*b[1], cen[2]+dCC*b[2]]);
+      if(i!==0){
+        const R=dCC+dCH;
+        atoms.push(['H', cen[0]+R*b[0], cen[1]+R*b[1], cen[2]+R*b[2]]);
+      }
+    }
+  }
+  MOLS.push(M({
+    id:'pph3', name:'三苯基膦', en:'triphenylphosphine', f:'P(C6H5)3', pg:'C3', view:{yaw:0, pitch:0.32, zoom:0.95}, geo:'三角锥·三重螺旋桨',
+    note:'三角锥骨架 + 三重螺旋桨。P 上三条 P—C 键均布于一条 C₃ 轴，三个苯环绕各自 P—C 键同向扭转约 30°——只有 C₃，没有 σ、没有 C₂⊥、没有 i，因此是手性点群。若把三个环都摆进含轴平面（扭转 0°），会凭空多出 3 个 σv，点群升为 C3v。',
+    atoms,
+    sym:{axes:[AX(3,[0,0,1],'main')], planes:[], center:null}
+  }));
+})();
+
+/* ---- C4：四叶螺旋桨型配合物 ---- */
+(()=>{
+  const at=[['Ru',0,0,0]];
+  /* 每片叶片 = 3 个 C，柱坐标 (r, φ, z) 中 φ 随 r 单调增大 → 螺旋。
+     若把叶片做成"笔直的棒"，四根棒之间会出现 4 个角平分镜面，点群反而升为 C4v。 */
+  const bl=[[2.00,0,0.55],[3.20,18,1.05],[4.40,36,1.55]];
+  for(let i=0;i<4;i++){
+    const a0=i*90*D2R;
+    bl.forEach(([r,phi,z])=>{
+      const a=a0+phi*D2R;
+      at.push(['C', r*Math.cos(a), r*Math.sin(a), z]);
+    });
+  }
+  MOLS.push(M({
+    id:'c4propeller', name:'四叶螺旋桨型配合物', en:'four-blade propeller complex', f:'ML4（螺旋桨）', pg:'C4', geo:'四重螺旋桨形',
+    note:'只有一条 C₄ 轴：既无 σv、无 σh，也无 C₂⊥C₄、无 i。关键在四片叶片是"螺旋"的——绕主轴转 90° 能重合，但任何镜面反射都会把左旋叶片变成右旋，因此全部失效。若把叶片做成笔直的棒，四根棒之间会凭空长出 4 个角平分镜面，点群反而升为 C4v。C₄ 在真实分子中罕见，正因为它要求"四重对称 + 手性"同时成立。',
+    atoms:at,
+    view:{yaw:-0.62, pitch:0.60},
+    sym:{axes:[AX(4,[0,0,1],'main')], planes:[], center:null}
+  }));
+})();
+
+/* ---- C2v：水 ---- */
+MOLS.push(M({
+  id:'h2o', name:'水', en:'water', f:'H2O', pg:'C2v', geo:'弯曲形（V 形）',
+  note:'弯曲型三原子分子。一条平分 H—O—H 的 C₂ 轴，加上两个 σv 镜面（分子平面本身、以及垂直于分子平面平分键角的那个）。没有 σh，也没有 i。',
+  atoms:[['O',0,0,0],['H',0.757,0,0.586],['H',-0.757,0,0.586]],
+  sym:{axes:[AX(2,[0,0,1],'main')], planes:[PL([0,1,0],'v'),PL([1,0,0],'v')], center:null}
+}));
+
+/* ---- C2v：二氯甲烷 ---- */
+(()=>{
+  const t=[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]].map(norm);
+  MOLS.push(M({
+    id:'ch2cl2', name:'二氯甲烷', en:'dichloromethane', f:'CH2Cl2', pg:'C2v', geo:'四面体形',
+    note:'四面体骨架，但两个 H 与两个 Cl 分占两对顶点。含 C₂ 轴（平分两个 Cl 与两个 H）和两个 σv。与水的对称性完全相同——点群只关心对称元素的组合，不关心原子种类。',
+    atoms:[['C',0,0,0],['H',...mul(t[0],1.09)],['H',...mul(t[1],1.09)],
+           ['Cl',...mul(t[2],1.78)],['Cl',...mul(t[3],1.78)]],
+    sym:{axes:[AX(2,[1,0,0],'main')],
+         planes:[PL([0,1,-1],'v'),PL([0,1,1],'v')], center:null}
+  }));
+})();
+
+/* ---- C3v：氨 ---- */
+(()=>{
+  const sr=0.9388, cz=-0.3773, at=[['N',0,0,0]];
+  for(let i=0;i<3;i++){
+    const a=i*120*D2R;
+    at.push(['H', 1.012*sr*Math.cos(a), 1.012*sr*Math.sin(a), 1.012*cz]);
+  }
+  MOLS.push(M({
+    id:'nh3', name:'氨', en:'ammonia', f:'NH3', pg:'C3v', geo:'三角锥形',
+    note:'三角锥形。C₃ 轴穿过 N 和孤对电子，另有三个 σv 各含一条 N—H 键。没有 σh（否则就是平面型的 D3h），因此是 C3v——与 CHCl₃、PCl₃ 同族。',
+    atoms:at,
+    sym:{axes:[AX(3,[0,0,1],'main')],
+         planes:ringDirs(3,0).map(d=>PL(cross([0,0,1],d),'v')), center:null}
+  }));
+})();
+
+/* ---- C3v：氯仿 ---- */
+(()=>{
+  const at=[['C',0,0,0],['H',0,0,1.09]];
+  const sa=0.9428, ca=-1/3;
+  for(let i=0;i<3;i++){
+    const a=i*120*D2R;
+    at.push(['Cl', 1.78*sa*Math.cos(a), 1.78*sa*Math.sin(a), 1.78*ca]);
+  }
+  MOLS.push(M({
+    id:'chcl3', name:'氯仿', en:'chloroform', f:'CHCl3', pg:'C3v', geo:'四面体形',
+    note:'C—H 键落在 C₃ 轴上，三个 Cl 构成锥底。三个 σv 各包含 C—H 与一条 C—Cl。与 NH₃ 同族。',
+    atoms:at,
+    sym:{axes:[AX(3,[0,0,1],'main')],
+         planes:ringDirs(3,0).map(d=>PL(cross([0,0,1],d),'v')), center:null}
+  }));
+})();
+
+/* ---- C4v：SF5Cl ---- */
+(()=>{
+  const at=[['S',0,0,0],['Cl',0,0,2.02],['F',0,0,-1.56]];
+  for(let i=0;i<4;i++){
+    const a=(i*90+45)*D2R;
+    at.push(['F', 1.56*Math.cos(a), 1.56*Math.sin(a), 0]);
+  }
+  MOLS.push(M({
+    id:'sf5cl', name:'五氟氯化硫', en:'sulfur chloride pentafluoride', f:'SF5Cl', pg:'C4v', geo:'四方锥形',
+    note:'八面体的"缺一补一"：四个赤道 F 与一个轴向 F、一个轴向 Cl。C₄ 轴沿 Cl—S—F 方向，四个 σv 各含一对赤道 F。因为顶端 Cl ≠ F，没有 σh，故不是 D4h。',
+    atoms:at,
+    sym:{axes:[AX(4,[0,0,1],'main')],
+         planes:ringDirs(4,45*D2R).map(d=>PL(cross([0,0,1],d),'v')), center:null}
+  }));
+})();
+
+/* ---- C5v：η⁵-环戊二烯基铁片段 ---- */
+(()=>{
+  const R=1.208, HR=2.288, zf=1.78;
+  const at=[['Fe',0,0,zf]];
+  for(let i=0;i<5;i++){ const a=i*72*D2R; at.push(['C', R*Math.cos(a), R*Math.sin(a), 0]); }
+  for(let i=0;i<5;i++){ const a=i*72*D2R; at.push(['H', HR*Math.cos(a), HR*Math.sin(a), 0]); }
+  MOLS.push(M({
+    id:'cpfe', name:'环戊二烯基铁片段', en:'(η5-cyclopentadienyl)iron fragment', f:'(η⁵-C5H5)Fe', pg:'C5v', geo:'半三明治形',
+    note:'平面五元环 + 轴上一个金属：C₅ 轴穿过 Fe 与环心，5 个 σv 各含一条 C—H 键。因为环的下方是空的，没有 σh（否则就是 D5h）——这正是"半三明治"与"三明治"的差别。把 Fe 换成环上的一个 H（即环戊二烯），对称性仍是 C5v，但五元环会略有起伏。',
+    atoms:at,
+    view:{yaw:-0.60, pitch:0.66},
+    sym:{axes:[AX(5,[0,0,1],'main')],
+         planes:ringDirs(5,0).map(d=>PL(cross([0,0,1],d),'v')), center:null}
+  }));
+})();
+
+/* ---- C2h：反式-1,2-二氯乙烯 ---- */
+MOLS.push(M({
+  id:'transc2h2cl2', name:'反式-1,2-二氯乙烯', en:'trans-1,2-dichloroethene', f:'trans-C2H2Cl2', pg:'C2h', geo:'反式平面形',
+  note:'平面分子。分子平面本身就是 σh，垂直于平面有一条 C₂ 轴，两者自动生成反演中心 i。C2h 的"标准三件套"就是 C₂ + σh + i。',
+  atoms:[
+    ['C',-0.67,0,0],['H',-1.21,0.935,0],['Cl',-1.535,-1.499,0],
+    ['C', 0.67,0,0],['H', 1.21,-0.935,0],['Cl', 1.535,1.499,0]
+  ],
+  sym:{axes:[AX(2,[0,0,1],'main')], planes:[PL([0,0,1],'h')], center:[0,0,0]}
+}));
+
+/* ---- C3h：硼酸 ---- */
+(()=>{
+  const at=[['B',0,0,0]];
+  for(let i=0;i<3;i++){
+    const a=i*120*D2R, ox=1.36;
+    const o=[ox*Math.cos(a), ox*Math.sin(a), 0];
+    at.push(['O',...o]);
+    const rad=[Math.cos(a),Math.sin(a),0], tan=[-Math.sin(a),Math.cos(a),0];
+    at.push(['H', o[0]+0.36*rad[0]+0.89*tan[0], o[1]+0.36*rad[1]+0.89*tan[1], 0]);
+  }
+  MOLS.push(M({
+    id:'boh3', name:'硼酸', en:'boric acid', f:'B(OH)3', pg:'C3h', geo:'平面三角形',
+    note:'平面三角形。C₃ 轴垂直于分子平面，分子平面本身是 σh——σh 与 C₃ 的组合自动给出 S₃ 映轴。C3h 在有机与无机中都少见，平面三角的 AB₃ 型若三个 B 完全相同则为 D3h。',
+    atoms:at,
+    sym:{axes:[AX(3,[0,0,1],'main')], planes:[PL([0,0,1],'h')], center:null}
+  }));
+})();
+
+/* ---- D3：三(双齿)合铁（Δ 构型） ---- */
+(()=>{
+  /* 三个双齿配体绕主轴呈螺旋排布：每个配体的两个配位原子一个偏 +切向、一个偏 −切向，
+     并分别位于 z = +h / −h。这正是 [M(en)3] 型三螯合物的骨架。 */
+  const a=2.00, b=0.30, h=1.00, c=2.62;
+  const at=[['Fe',0,0,0]];
+  for(let i=0;i<3;i++){
+    const t=i*120*D2R, ct=Math.cos(t), st=Math.sin(t);
+    const g=(rad,tan,z)=>[rad*ct-tan*st, rad*st+tan*ct, z];
+    at.push(['N',...g(a, b,  h)]);
+    at.push(['N',...g(a,-b, -h)]);
+    at.push(['C',...g(c, 0,  0)]);
+  }
+  MOLS.push(M({
+    id:'feen3', name:'三(乙二胺)合铁（Δ 构型）', en:'tris(ethylenediamine)iron(II), Δ', f:'[Fe(en)3]²⁺', pg:'D3', geo:'三重螺旋（八面体）',
+    note:'三个双齿配体像三叶螺旋一样绕主轴排布：C₃ 主轴 + 三条 C₂⊥C₃（各穿过一个配体的两个配位原子之间）。没有任何镜面、也没有 i——所以它是手性的，Δ 与 Λ 两种对映体互为镜像。把三个配体换成三个单齿配体（如 NH₃）就降为 C3v；把配体改成平面的则升为 D3h。',
+    atoms:at,
+    view:{yaw:-0.44, pitch:0.72},
+    sym:{
+      axes:[AX(3,[0,0,1],'main'),
+            AX(2,[1,0,0],'perp'),
+            AX(2,[Math.cos(120*D2R),Math.sin(120*D2R),0],'perp'),
+            AX(2,[Math.cos(240*D2R),Math.sin(240*D2R),0],'perp')],
+      planes:[], center:null
+    }
+  }));
+})();
+
+/* ---- D2h：乙烯 ---- */
+MOLS.push(M({
+  id:'c2h4', name:'乙烯', en:'ethene', f:'C2H4', pg:'D2h', geo:'平面形',
+  note:'平面分子，三条互相垂直的 C₂ 轴（沿 C=C、垂直分子平面、平分 C=C 方向），三个互相垂直的镜面 σh/σv/σv′，以及中心 i。D2h 是最常见的"全对称平面型"点群之一。',
+  atoms:[
+    ['C',-0.67,0,0],['C',0.67,0,0],
+    ['H',-1.24,0.93,0],['H',-1.24,-0.93,0],
+    ['H', 1.24,0.93,0],['H', 1.24,-0.93,0]
+  ],
+  sym:{
+    axes:[AX(2,[0,0,1],'main'),AX(2,[0,1,0],'perp'),AX(2,[1,0,0],'perp')],
+    planes:[PL([0,0,1],'h'),PL([0,1,0],'v'),PL([1,0,0],'v')],
+    center:[0,0,0]
+  }
+}));
+
+/* ---- D3h：三氟化硼 ---- */
+(()=>{
+  const at=[['B',0,0,0]];
+  for(let i=0;i<3;i++){
+    const a=i*120*D2R;
+    at.push(['F', 1.31*Math.cos(a), 1.31*Math.sin(a), 0]);
+  }
+  MOLS.push(M({
+    id:'bf3', name:'三氟化硼', en:'boron trifluoride', f:'BF3', pg:'D3h', geo:'平面三角形',
+    note:'平面三角形。C₃ 主轴上叠 σh（分子平面），三条 C₂ 轴沿各 B—F 键，三个 σv。D3h 与 C3h 的差别就在那三条 C₂⊥C₃ 轴。',
+    atoms:at,
+    sym:{
+      axes:[AX(3,[0,0,1],'main'), ...ringDirs(3,0).map(d=>AX(2,d,'perp'))],
+      planes:[PL([0,0,1],'h')],
+      center:null
+    }
+  }));
+})();
+
+/* ---- D4h：四氟化氙 ---- */
+(()=>{
+  const at=[['Xe',0,0,0]];
+  at.push(['F',1.95,0,0],['F',-1.95,0,0],['F',0,1.95,0],['F',0,-1.95,0]);
+  MOLS.push(M({
+    id:'xef4', name:'四氟化氙', en:'xenon tetrafluoride', f:'XeF4', pg:'D4h', geo:'平面四方形',
+    note:'平面四方。C₄ 主轴 + σh + 四个 C₂（沿 Xe—F 与面对角线）+ i。若把两个对位 F 换成 Cl 而成为 XeF₂Cl₂ 的反式构型，仍然保持 D4h。',
+    atoms:at,
+    sym:{
+      axes:[AX(4,[0,0,1],'main'),AX(2,[1,0,0],'perp'),AX(2,[1,1,0],'perp')],
+      planes:[PL([0,0,1],'h')],
+      center:[0,0,0]
+    }
+  }));
+})();
+
+/* ---- D6h：苯 ---- */
+(()=>{
+  const at=[], c=1.39, h=2.47;
+  for(let i=0;i<6;i++){
+    const a=i*60*D2R;
+    at.push(['C', c*Math.cos(a), c*Math.sin(a), 0]);
+  }
+  for(let i=0;i<6;i++){
+    const a=i*60*D2R;
+    at.push(['H', h*Math.cos(a), h*Math.sin(a), 0]);
+  }
+  MOLS.push(M({
+    id:'c6h6', name:'苯', en:'benzene', f:'C6H6', pg:'D6h', geo:'平面正六边形',
+    note:'平面正六边形。C₆ 主轴（垂直于环面）、σh（环面本身）、6 个 C₂（过对位碳）、6 个 σv，以及 i。分子轨道理论中苯的 π 体系正是按 D6h 的不可约表示分类的。',
+    atoms:at,
+    sym:{
+      axes:[AX(6,[0,0,1],'main'),AX(2,[1,0,0],'perp')],
+      planes:[PL([0,0,1],'h'),PL([0,1,0],'v')],
+      center:[0,0,0]
+    }
+  }));
+})();
+
+/* ---- D5h：二茂铁（重叠式） ---- */
+(()=>{
+  const at=[['Fe',0,0,0]];
+  const R=1.208, dz=1.66;
+  for(let s of [1,-1]){
+    for(let i=0;i<5;i++){
+      const a=i*72*D2R;
+      at.push(['C', R*Math.cos(a), R*Math.sin(a), s*dz]);
+    }
+    for(let i=0;i<5;i++){
+      const a=i*72*D2R;
+      at.push(['H', (R+1.08)*Math.cos(a), (R+1.08)*Math.sin(a), s*dz]);
+    }
+  }
+  MOLS.push(M({
+    id:'ferrocene', name:'二茂铁（重叠式）', en:'ferrocene (eclipsed)', f:'Fe(C5H5)2', pg:'D5h', geo:'夹心形（重叠式）',
+    note:'两个环戊二烯基环上下平行且完全重叠时为 D5h：C₅ 主轴、σh（两环之间的中面）、5 个 σv。把上层环转过 36° 变成交错式，σh 消失、多出 5 个 σd，点群降为 D5d——这是分子内旋转改变点群的经典案例。',
+    atoms:at,
+    sym:{
+      axes:[AX(5,[0,0,1],'main'),AX(2,[1,0,0],'perp')],
+      planes:[PL([0,0,1],'h')],
+      center:null
+    }
+  }));
+})();
+
+/* ---- D2d：丙二烯 ---- */
+MOLS.push(M({
+  id:'allene', name:'丙二烯', en:'allene', f:'CH2=C=CH2', pg:'D2d', geo:'直线骨架·两端正交',
+  note:'两个端基 CH₂ 平面互相垂直（二面角 90°）。有一条 S₄ 映轴和两条互相垂直的 C₂ 轴，还有两个 σd。注意：它有 S₄ 但既没有 C₄ 也没有 σh——S₄ 与 i 一样，可能"单独出现"。',
+  atoms:[
+    ['C',0,0,-1.31],['C',0,0,0],['C',0,0,1.31],
+    ['H',0.93,0,-1.86],['H',-0.93,0,-1.86],
+    ['H',0,0.93,1.86],['H',0,-0.93,1.86]
+  ],
+  sym:{
+    axes:[AX(2,[1,1,0],'perp'),AX(2,[1,-1,0],'perp')],
+    planes:[PL([1,0,0],'d'),PL([0,1,0],'d')],
+    center:null, sn:[{n:4,dir:[0,0,1]}]
+  }
+}));
+
+/* ---- D3d：乙烷（交错式） ---- */
+(()=>{
+  const at=[['C',0,0,-0.77],['C',0,0,0.77]];
+  const sa=0.9428, ca=1/3;
+  for(let i=0;i<3;i++){
+    const a=i*120*D2R;
+    at.push(['H', 1.09*sa*Math.cos(a), 1.09*sa*Math.sin(a), -0.77-1.09*ca]);
+  }
+  for(let i=0;i<3;i++){
+    const a=(i*120+60)*D2R;
+    at.push(['H', 1.09*sa*Math.cos(a), 1.09*sa*Math.sin(a), 0.77+1.09*ca]);
+  }
+  MOLS.push(M({
+    id:'ethane', name:'乙烷（交错式）', en:'ethane (staggered)', f:'C2H6', pg:'D3d', geo:'交错式',
+    note:'交错构象：C₃ 主轴 + 三个 C₂⊥C₃（穿过 C—C 键中点）+ i + 三个 σd。重叠式则是 D3h。这是最常被引用的"构象异构 → 点群不同"的例子。',
+    atoms:at,
+    sym:{
+      axes:[AX(3,[0,0,1],'main'),
+            AX(2,[Math.cos(30*D2R),Math.sin(30*D2R),0],'perp'),
+            AX(2,[Math.cos(90*D2R),Math.sin(90*D2R),0],'perp'),
+            AX(2,[Math.cos(150*D2R),Math.sin(150*D2R),0],'perp')],
+      planes:[PL([0,1,0],'d')],
+      center:[0,0,0]
+    }
+  }));
+})();
+
+/* ---- D4d：环八硫 S8（冠式） ---- */
+(()=>{
+  const r=1.845, hh=0.75, at=[];
+  for(let i=0;i<8;i++){
+    const a=i*45*D2R;
+    at.push(['S', r*Math.cos(a), r*Math.sin(a), (i%2===0)?hh:-hh]);
+  }
+  MOLS.push(M({
+    id:'s8', name:'环八硫（冠式）', en:'cyclooctasulfur, crown', f:'S8', pg:'D4d', geo:'冠式（皇冠形）',
+    note:'八个硫交替上下起伏，形成皇冠形。C₄ 主轴 + 四个 C₂′（沿棱中点方向）+ 四个 σd + 两条 S₈ 映轴。注意它没有 σh、也没有 i——因为 S 原子并不是成对地上下镜像，而是"错开一格"起伏。这就是 D4d 与 D4h 的分水岭：n 为偶数时 Dnd 不含 i。',
+    atoms:at,
+    view:{yaw:-0.42, pitch:0.52, zoom:0.86},
+    sym:{
+      axes:[AX(4,[0,0,1],'main'),
+            ...ringDirs(8,22.5*D2R).slice(0,4).map(d=>AX(2,d,'perp'))],
+      planes:ringDirs(8,0).slice(0,4).map(d=>PL(d,'d')),
+      center:null, sn:[{n:8,dir:[0,0,1]}]
+    }
+  }));
+})();
+
+/* ---- D5d：二茂铁（交错式） ---- */
+(()=>{
+  const R=1.208, HR=2.288, dz=1.66, at=[['Fe',0,0,0]];
+  for(let i=0;i<5;i++){ const a=i*72*D2R; at.push(['C', R*Math.cos(a), R*Math.sin(a), -dz]); }
+  for(let i=0;i<5;i++){ const a=i*72*D2R; at.push(['H', HR*Math.cos(a), HR*Math.sin(a), -dz]); }
+  for(let i=0;i<5;i++){ const a=(i*72+36)*D2R; at.push(['C', R*Math.cos(a), R*Math.sin(a), dz]); }
+  for(let i=0;i<5;i++){ const a=(i*72+36)*D2R; at.push(['H', HR*Math.cos(a), HR*Math.sin(a), dz]); }
+  MOLS.push(M({
+    id:'ferrocene_stag', name:'二茂铁（交错式）', en:'ferrocene (staggered)', f:'Fe(C5H5)2', pg:'D5d', geo:'夹心形（交错式）',
+    note:'两个环戊二烯基环错开 36°。与重叠式（D5h）相比：σh 消失，却多出 5 个 σd 和一个反演中心 i，点群由 D5h 降为 D5d。把两个构象并排看，能直观感到"分子内旋转 36° 就把点群换了一个"——这是构象与对称性关系最经典的入门例子。注意 D5d 有 i，而 D4d 没有：n 为奇数时 Dnd 才含 i。',
+    atoms:at,
+    view:{yaw:-0.38, pitch:0.86, zoom:0.94},
+    sym:{
+      axes:[AX(5,[0,0,1],'main'),
+            ...ringDirs(10,18*D2R).slice(0,5).map(d=>AX(2,d,'perp'))],
+      planes:ringDirs(10,18*D2R).slice(0,5).map(d=>PL(d,'d')),
+      center:[0,0,0], sn:[{n:10,dir:[0,0,1]}]
+    }
+  }));
+})();
+
+/* ---- Td：甲烷 ---- */
+(()=>{
+  const t=[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]].map(norm);
+  MOLS.push(M({
+    id:'ch4', name:'甲烷', en:'methane', f:'CH4', pg:'Td', geo:'正四面体形',
+    note:'正四面体。4 条 C₃ 轴（沿每一条 C—H）、3 条 S₄ 轴（沿立方体三组对面的中点连线）、6 个 σd。没有 C₄、没有 i——Td 是"有 S₄ 无 C₄"的典型。',
+    atoms:[['C',0,0,0],...t.map(v=>['H',...mul(v,1.09)])],
+    sym:{
+      axes:[AX(3,[1,1,1],'main'),AX(3,[1,-1,-1],'main'),AX(3,[-1,1,-1],'main'),AX(3,[-1,-1,1],'main')],
+      planes:[PL([0,1,-1],'d'),PL([1,0,-1],'d'),PL([1,-1,0],'d'),
+              PL([1,1,0],'d'),PL([1,0,1],'d'),PL([0,1,1],'d')],
+      center:null, sn:[{n:4,dir:[0,0,1]},{n:4,dir:[1,0,0]},{n:4,dir:[0,1,0]}]
+    }
+  }));
+})();
+
+/* ---- Td：四氯化碳 ---- */
+(()=>{
+  const t=[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]].map(norm);
+  MOLS.push(M({
+    id:'ccl4', name:'四氯化碳', en:'carbon tetrachloride', f:'CCl4', pg:'Td', geo:'正四面体形',
+    note:'与甲烷同属 Td，只是配体换成 Cl。这说明点群由几何骨架决定，与元素种类无关——把 CH₄ 的四个 H 全换成 Cl，点群不变。',
+    atoms:[['C',0,0,0],...t.map(v=>['Cl',...mul(v,1.78)])],
+    sym:{
+      axes:[AX(3,[1,1,1],'main'),AX(3,[1,-1,-1],'main'),AX(3,[-1,1,-1],'main'),AX(3,[-1,-1,1],'main')],
+      planes:[PL([0,1,-1],'d'),PL([1,0,-1],'d'),PL([1,-1,0],'d'),
+              PL([1,1,0],'d'),PL([1,0,1],'d'),PL([0,1,1],'d')],
+      center:null
+    }
+  }));
+})();
+
+/* ---- Oh：六氟化硫 ---- */
+(()=>{
+  const d=1.56;
+  MOLS.push(M({
+    id:'sf6', name:'六氟化硫', en:'sulfur hexafluoride', f:'SF6', pg:'Oh', geo:'正八面体形',
+    note:'正八面体。3 条 C₄ 轴（沿三个配位方向）、4 条 C₃ 轴（沿体对角线）、6 条 C₂ 轴（沿棱中点连线）、3 个 σh、6 个 σd，以及中心 i。Oh 群的特征标表有 10 个不可约表示，是配位场理论的主战场。',
+    atoms:[['S',0,0,0],
+      ['F',d,0,0],['F',-d,0,0],['F',0,d,0],
+      ['F',0,-d,0],['F',0,0,d],['F',0,0,-d]],
+    sym:{
+      axes:[AX(4,[0,0,1],'main'),AX(4,[1,0,0],'main'),AX(4,[0,1,0],'main'),
+            AX(3,[1,1,1],'perp'),AX(3,[1,-1,-1],'perp'),AX(3,[-1,1,-1],'perp'),AX(3,[-1,-1,1],'perp'),
+            AX(2,[1,1,0],'perp')],
+      planes:[PL([0,0,1],'h'),PL([0,1,0],'h'),PL([1,0,0],'h')],
+      center:[0,0,0]
+    }
+  }));
+})();
+
+/* ---- Ih：C60 ---- */
+(()=>{
+  const phi=(1+Math.sqrt(5))/2;
+  /* 1) 二十面体 12 个顶点（单位球面） */
+  const ico=[];
+  [[0,1,phi],[1,phi,0],[phi,0,1]].forEach(b=>{
+    for(const s0 of [1,-1]) for(const s1 of [1,-1]) for(const s2 of [1,-1]){
+      const v=[b[0]*s0,b[1]*s1,b[2]*s2];
+      const l=Math.hypot(v[0],v[1],v[2]);
+      const u=[v[0]/l,v[1]/l,v[2]/l];
+      if(!ico.some(q=>Math.hypot(q[0]-u[0],q[1]-u[1],q[2]-u[2])<1e-6)) ico.push(u);
+    }
+  });
+  /* 2) 取 30 条棱，各取两个三等分点并投影回球面 → 截角二十面体 60 个顶点 */
+  let dmin=1e9;
+  for(let i=0;i<ico.length;i++)for(let j=i+1;j<ico.length;j++){
+    const d=Math.hypot(ico[i][0]-ico[j][0],ico[i][1]-ico[j][1],ico[i][2]-ico[j][2]);
+    if(d<dmin) dmin=d;
+  }
+  const edges=[];
+  for(let i=0;i<ico.length;i++)for(let j=i+1;j<ico.length;j++){
+    const d=Math.hypot(ico[i][0]-ico[j][0],ico[i][1]-ico[j][1],ico[i][2]-ico[j][2]);
+    if(d<dmin*1.05) edges.push([i,j]);
+  }
+  const R=3.55, dirs=[];
+  edges.forEach(([i,j])=>{
+    const a=ico[i], b=ico[j];
+    [1/3,2/3].forEach(t=>{
+      const p=[a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t];
+      const l=Math.hypot(p[0],p[1],p[2]);
+      dirs.push([p[0]/l,p[1]/l,p[2]/l]);
+    });
+  });
+  const at=dirs.map(u=>['C',u[0]*R,u[1]*R,u[2]*R]);
+  /* C₃ 轴沿 4 条体对角线（六边形中心） */
+  const c3=[[1,1,1],[1,1,-1],[1,-1,1],[-1,1,1]].map(norm);
+
+  MOLS.push(M({
+    id:'c60', name:'富勒烯 C₆₀', en:'fullerene C60', f:'C60', pg:'Ih', geo:'截角二十面体',
+    note:'截角二十面体：12 个五边形 + 20 个六边形。6 条 C₅ 轴穿过五边形中心，10 条 C₃ 轴穿过六边形中心，15 条 C₂ 轴穿过棱中点，另有 15 个镜面与中心 i——共 120 个对称操作，是分子中对称性最高的点群之一。',
+    atoms:at,
+    seed:ico,          /* 十二个二十面体顶点方向 = 五边形中心 = 6 条 C₅ 轴 */
+    sym:{
+      axes:[AX(5,ico[0],'main'),AX(5,ico[4],'main'),AX(5,ico[8],'main'),
+            ...c3.map(v=>AX(3,v,'perp'))],
+      planes:[],
+      center:[0,0,0]
+    }
+  }));
+})();
+
+/* ============================================================
+   3b. 教材案例补充（第四章分子对称性课件中的分子点群实例）
+   ============================================================ */
+
+/* ---- C2v：二氧化硫 ---- */
+(()=>{
+  const a=59.5*D2R, d=1.431;                 /* ∠O—S—O = 119° */
+  MOLS.push(M({
+    id:'so2', name:'二氧化硫', en:'sulfur dioxide', f:'SO2', pg:'C2v', geo:'弯曲形（V 形）',
+    note:'与水分同族：一条平分 O—S—O 的 C₂ 轴 + 两个 σv（分子平面、垂直分子平面）。区别只在中心原子与键长——点群只看对称元素怎么摆，不看元素是什么。SO₂ 是红色刺激性气体，也是大气污染物与光催化降解的常见底物。',
+    atoms:[['S',0,0,0],
+      ['O', d*Math.sin(a),0, d*Math.cos(a)],
+      ['O',-d*Math.sin(a),0, d*Math.cos(a)]],
+    view:{yaw:-0.12, pitch:1.26}
+  }));
+})();
+
+/* ---- C2v：甲醛 ---- */
+(()=>{
+  const b=58*D2R, d=0.943;                   /* ∠H—C—H = 116° */
+  MOLS.push(M({
+    id:'hcho', name:'甲醛', en:'formaldehyde', f:'HCHO', pg:'C2v', geo:'平面三角形',
+    note:'平面型四原子分子。C=O 在分子平面内，两个 H 对称分居两侧：C₂ 轴沿 C=O，两个 σv 分别是分子平面和垂直分子平面。VSEPR 给出平面三角形（sp²），点群记为 C2v。甲醛的光催化氧化是室内空气净化的重要反应。',
+    atoms:[['C',0,0,0],['O',0,0,1.205],
+      ['H', d*Math.sin(b),0,-d*Math.cos(b)],
+      ['H',-d*Math.sin(b),0,-d*Math.cos(b)]],
+    view:{yaw:-0.12, pitch:1.22}
+  }));
+})();
+
+/* ---- C2v：吡啶 ---- */
+(()=>{
+  const R=1.39, RH=2.47, at=[];
+  at.push(['N',0,0,R]);
+  for(let k=1;k<6;k++){
+    const t=k*60*D2R;
+    at.push(['C', R*Math.sin(t),0, R*Math.cos(t)]);
+  }
+  for(let k=1;k<6;k++){
+    const t=k*60*D2R;
+    at.push(['H', RH*Math.sin(t),0, RH*Math.cos(t)]);
+  }
+  MOLS.push(M({
+    id:'pyridine', name:'吡啶', en:'pyridine', f:'C5H5N', pg:'C2v', geo:'平面正六边形',
+    note:'苯环上一个 CH 换成 N，对称性从 D6h 跌到 C2v。只剩穿过 N 与对位 C 的 C₂ 轴和两个 σv——环上有了"方向"，六重轴就不存在了。这是"取代基降低对称性"最典型的一课：苯 → 吡啶 → 对二取代苯，点群一路降。',
+    atoms:at,
+    view:{yaw:-0.12, pitch:1.24}
+  }));
+})();
+
+/* ---- D2h：萘 ---- */
+(()=>{
+  const e=1.4, cx=e*Math.sqrt(3)/2, at=[];
+  const left=[], right=[];
+  for(let k=0;k<6;k++){
+    const t=(30+k*60)*D2R;
+    left.push([-cx+e*Math.cos(t), e*Math.sin(t), 0]);
+    right.push([ cx+e*Math.cos(t), e*Math.sin(t), 0]);
+  }
+  const shared=[[0, e*0.5, 0],[0,-e*0.5,0]];
+  const lOnly=left.filter(p=>Math.abs(p[0])>1e-6);
+  const rOnly=right.filter(p=>Math.abs(p[0])>1e-6);
+  [...lOnly, ...rOnly, ...shared].forEach(p=>at.push(['C',...p]));
+  const cL=[-cx,0,0], cR=[cx,0,0];
+  lOnly.forEach(p=>{ const d=norm(sub(p,cL));
+    at.push(['H', p[0]+d[0]*1.08, p[1]+d[1]*1.08, 0]); });
+  rOnly.forEach(p=>{ const d=norm(sub(p,cR));
+    at.push(['H', p[0]+d[0]*1.08, p[1]+d[1]*1.08, 0]); });
+  MOLS.push(M({
+    id:'naphthalene', name:'萘', en:'naphthalene', f:'C10H8', pg:'D2h', geo:'平面稠环（两个六元环）',
+    note:'两个苯环稠合，仍是平面分子，但六重轴没了：只剩 3 条互相垂直的 C₂（长轴、短轴、垂直平面）、3 个 σ 和反演中心 i。D2h 的共同特征是"长方形/菱形骨架"，萘、对二氯苯、对苯醌、草酸根都属于这一类。',
+    atoms:at,
+    view:{yaw:-0.30, pitch:0.30}
+  }));
+})();
+
+/* ---- D2h：对二氯苯 ---- */
+(()=>{
+  const R=1.39, RH=2.47, RCl=3.13, at=[];
+  for(let k=0;k<6;k++){
+    const t=k*60*D2R;
+    at.push(['C', R*Math.cos(t), R*Math.sin(t), 0]);
+  }
+  for(let k=1;k<6;k++){
+    if(k===3) continue;
+    const t=k*60*D2R;
+    at.push(['H', RH*Math.cos(t), RH*Math.sin(t), 0]);
+  }
+  at.push(['Cl', RCl,0,0],['Cl',-RCl,0,0]);
+  MOLS.push(M({
+    id:'pdcb', name:'对二氯苯', en:'1,4-dichlorobenzene', f:'p-C6H4Cl2', pg:'D2h', geo:'平面正六边形（对位二取代）',
+    note:'苯的两个对位 H 被 Cl 取代。剩下的对称元素：3 条 C₂（沿 Cl—C…C—Cl 轴、垂直该轴、垂直分子平面）、3 个 σ、i。与萘同群，都是"长方形"骨架。若换成邻位或间位取代，点群会降到 C2v。',
+    atoms:at,
+    view:{yaw:-0.42, pitch:0.34}
+  }));
+})();
+
+/* ---- D3h：五氯化磷 ---- */
+(()=>{
+  const at=[['P',0,0,0]];
+  for(let k=0;k<3;k++){
+    const t=k*120*D2R;
+    at.push(['Cl', 2.02*Math.cos(t), 2.02*Math.sin(t), 0]);
+  }
+  at.push(['Cl',0,0,2.14],['Cl',0,0,-2.14]);
+  MOLS.push(M({
+    id:'pcl5', name:'五氯化磷', en:'phosphorus pentachloride', f:'PCl5', pg:'D3h', geo:'三角双锥',
+    note:'三角双锥：三个赤道 Cl 共面（σh 就是这张平面），两个轴向 Cl 上下对称。C₃ 沿轴向，3 条 C₂ 沿 P—Cl(赤道) 方向。五个 Cl 并不等价——两个轴向的键比三个赤道的略长，这正是 D3h 而不是 D5h 的原因。',
+    atoms:at,
+    view:{yaw:-0.5, pitch:0.22}
+  }));
+})();
+
+/* ---- D3h：环丙烷 ---- */
+(()=>{
+  const R=0.872, at=[];
+  for(let k=0;k<3;k++){
+    const t=(90+k*120)*D2R;
+    at.push(['C', R*Math.cos(t), R*Math.sin(t), 0]);
+  }
+  for(let k=0;k<3;k++){
+    const t=(90+k*120)*D2R;
+    const cx=R*Math.cos(t), cy=R*Math.sin(t);
+    [1,-1].forEach(s=>{
+      const d=[cx*0.86-cx, cy*0.86-cy, s*0.72];
+      const L=len(d);
+      at.push(['H', cx+d[0]/L*1.085, cy+d[1]/L*1.085, d[2]/L*1.085]);
+    });
+  }
+  MOLS.push(M({
+    id:'cyclopropane', name:'环丙烷', en:'cyclopropane', f:'C3H6', pg:'D3h', geo:'平面正三角形',
+    note:'三个碳共面成正三角形，每个碳上两个 H 一上一下对称分布。C₃ 垂直于环面、σh 就是环面本身、3 条 C₂ 沿 C—C 键中点方向、3 个 σv。环丙烷张力极大，但对称性很"漂亮"——它是 D3h 最简单的有机实例。',
+    atoms:at,
+    view:{yaw:-0.36, pitch:0.62}
+  }));
+})();
+
+/* ---- D3d：椅式环己烷 ---- */
+(()=>{
+  const hz=0.25, R=Math.sqrt(1.54*1.54-4*hz*hz), at=[];
+  const ring=[];
+  for(let k=0;k<6;k++){
+    const t=k*60*D2R;
+    ring.push([R*Math.cos(t), R*Math.sin(t), (k%2===0)?hz:-hz]);
+  }
+  ring.forEach(p=>at.push(['C',...p]));
+  ring.forEach(p=>{
+    const up = p[2]>0;
+    at.push(['H', p[0], p[1], p[2]+(up?1.09:-1.09)]);        /* 轴向 H */
+    const r=norm([p[0],p[1],0]);
+    const d=[r[0]*0.95, r[1]*0.95, up?-0.55:0.55];           /* 赤道 H */
+    const L=len(d);
+    at.push(['H', p[0]+d[0]/L*1.09, p[1]+d[1]/L*1.09, p[2]+d[2]/L*1.09]);
+  });
+  MOLS.push(M({
+    id:'cyclohexane_chair', name:'环己烷（椅式）', en:'cyclohexane (chair)', f:'C6H12', pg:'D3d', geo:'椅式',
+    note:'六个碳交替上下，形成无张力的椅式构象。C₃ 沿环的平均轴，3 条 C₂ 垂直于它并穿过相对 C—C 键的中点，3 个 σd 含 C₃ 轴并平分 C₂ 夹角，还有反演中心 i（n 为奇数，所以 Dnd 有 i）。平伏键与直立键的差别正是椅式构象的核心。',
+    atoms:at,
+    view:{yaw:-0.30, pitch:0.52}
+  }));
+})();
+
+/* ---- Oh：立方烷 ---- */
+(()=>{
+  const a=0.775, at=[];
+  const vs=[];
+  [1,-1].forEach(x=>[1,-1].forEach(y=>[1,-1].forEach(z=>vs.push([x*a,y*a,z*a]))));
+  vs.forEach(v=>{
+    at.push(['C',...v]);
+    const d=norm(v);
+    at.push(['H', v[0]+d[0]*1.09, v[1]+d[1]*1.09, v[2]+d[2]*1.09]);
+  });
+  MOLS.push(M({
+    id:'cubane', name:'立方烷', en:'cubane', f:'C8H8', pg:'Oh', geo:'立方体',
+    note:'八个碳占据立方体的八个顶点，每个碳再挂一个 H 朝外。正立方体与正八面体有完全相同的对称元素（Oh）：3 条 C₄、4 条 C₃（体对角线）、6 条 C₂（面对角线）、3 个 σh、6 个 σd 和 i，共 48 个操作。立方烷张力极大，合成难度高，但对称性教科书级漂亮。',
+    atoms:at,
+    view:{yaw:0.62, pitch:0.62, zoom:0.92}
+  }));
+})();
+
+/* ---- D4h：四氯合铂(II)酸根 ---- */
+MOLS.push(M({
+  id:'ptcl4', name:'四氯合铂(II)酸根', en:'tetrachloroplatinate(II)', f:'[PtCl4]²⁻', pg:'D4h', geo:'平面四方形',
+  note:'平面四方配合物。C₄ 沿垂直于分子平面的方向，σh 就是配位平面本身，4 条 C₂（分别沿 Pt—Cl 与面对角线），再加上 i——正好凑成 D4h。与 XeF4 完全同构：把中心原子换成过渡金属、配体换成 Cl⁻ 即可。',
+  atoms:[['Pt',0,0,0],['Cl',2.31,0,0],['Cl',-2.31,0,0],['Cl',0,2.31,0],['Cl',0,-2.31,0]],
+  view:{yaw:-0.42, pitch:0.46}
+}));
+
+/* ---- Oh：六氯合铂(IV)酸根 ---- */
+MOLS.push(M({
+  id:'ptcl6', name:'六氯合铂(IV)酸根', en:'hexachloroplatinate(IV)', f:'[PtCl6]²⁻', pg:'Oh', geo:'正八面体',
+  note:'正八面体配位，与 SF6 同群。3 条 C₄ 沿三个配位轴，4 条 C₃ 沿体对角线，6 条 C₂ 沿棱中点方向，另有 3σh、6σd、i，共 48 个操作。晶体场理论里 t2g / eg 的分裂，正建立在 Oh 的不可约表示之上。',
+  atoms:[['Pt',0,0,0],['Cl',2.33,0,0],['Cl',-2.33,0,0],['Cl',0,2.33,0],
+         ['Cl',0,-2.33,0],['Cl',0,0,2.33],['Cl',0,0,-2.33]],
+  view:{yaw:-0.58, pitch:0.52}
+}));
+
+/* ---- C4v：五氟化碘 ---- */
+(()=>{
+  const at=[['I',0,0,0],['F',0,0,1.84]];
+  for(let k=0;k<4;k++){
+    const t=(45+k*90)*D2R;
+    at.push(['F', 1.87*Math.cos(t), 1.87*Math.sin(t), 0]);
+  }
+  MOLS.push(M({
+    id:'if5', name:'五氟化碘', en:'iodine pentafluoride', f:'IF5', pg:'C4v', geo:'四方锥形',
+    note:'AB5 型的另一种排布：一个轴向 F、四个赤道 F，整体是四方锥而不是三角双锥。C₄ 沿轴向，4 个 σv 各含一对赤道 F。与 SF5Cl 的区别是锥顶与锥底原子种类不同（I 的中心、顶端 F），所以没有 σh，也就不是 D4h。',
+    atoms:at,
+    view:{yaw:-0.50, pitch:0.40}
+  }));
+})();
+
+/* ---- Td：硫酸根 ---- */
+(()=>{
+  const d=1.49, at=[['S',0,0,0]];
+  [[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]].forEach(v=>{
+    const u=norm(v);
+    at.push(['O', u[0]*d, u[1]*d, u[2]*d]);
+  });
+  MOLS.push(M({
+    id:'sulfate', name:'硫酸根', en:'sulfate anion', f:'SO4²⁻', pg:'Td', geo:'正四面体形',
+    note:'四个氧占据四面体顶点，4 条 C₃ 沿 S—O 键，3 条 C₂ 沿相对棱中点方向，6 个 σd 各含两条 S—O 键。没有 i、没有 σh——所以硫酸根不是"高对称到全无极性"，但因为四个键矩矢量和为零，偶极矩仍为 0。',
+    atoms:at,
+    view:{yaw:-0.50, pitch:0.48}
+  }));
+})();
+
+/* ---- D∞h：三碘离子 ---- */
+MOLS.push(M({
+  id:'i3minus', name:'三碘离子', en:'triiodide anion', f:'I3⁻', pg:'D∞h', geo:'直线形',
+  note:'三个碘共线，中心碘是对称中心。C∞ 轴 + i + σh + 无穷多条含轴 σv——D∞h 的"标准全套"。与 CO2 同构：把 C 换成 I⁻、O 换成 I 即可。线性分子若有 i 必属 D∞h，没有 i 才属 C∞v（如 HCN）。',
+  atoms:[['I',-2.92,0,0],['I',0,0,0],['I',2.92,0,0]],
+  sym:LIN(true)
+}));
+
+/* ============================================================
+   3c. Cnv / Dnh 案例扩充（课件第四章「Cnv 点群」「Dnh 点群」各页实例）
+   —— 与 3b 分开，便于对照课件逐页查阅
+   ============================================================ */
+
+/* 四面体碳：已知两个邻原子，求两个 H 的位置（保证与两条键成 109.5°） */
+function tetraH(P, N1, N2, d){
+  const a1 = norm(sub(N1,P)), a2 = norm(sub(N2,P));
+  const n = norm(cross(a1,a2));
+  const u = mul(add(a1,a2), -0.5);
+  return [1,-1].map(s=>add(P, mul(norm(add(u, mul(n, 0.8165*s))), d)));
+}
+/* 甲基：P 连到 A，三个 H 与 P→A 成 109.5° */
+function methylH(P, A, d){
+  const a = norm(sub(A,P));
+  const e1 = norm(cross(a,[0,1,0])), e2 = [0,1,0];
+  const out = [];
+  for(let k=0;k<3;k++){
+    const t = k*120*D2R, SA = Math.sin(109.47*D2R);
+    const dir = add(mul(a, Math.cos(109.47*D2R)),
+      add(mul(e1, SA*Math.cos(t)), mul(e2, SA*Math.sin(t))));
+    out.push(add(P, mul(norm(dir), d)));
+  }
+  return out;
+}
+const mX = p=>[-p[0],p[1],p[2]];      /* x→-x */
+const mY = p=>[p[0],-p[1],p[2]];      /* y→-y */
+
+/* ---- C2v：二氧化氮 ---- */
+(()=>{
+  const d=1.19, h=67*D2R;
+  MOLS.push(M({
+    id:'no2', name:'二氧化氮', en:'nitrogen dioxide', f:'NO2', pg:'C2v', geo:'弯曲形（V 形）',
+    note:'17 电子的奇电子分子，V 形骨架。C₂ 轴平分 ∠O—N—O，两个 σv 分别是分子平面与垂直分子平面的那张。与 SO₂、H₂O 完全同构——点群只认对称元素怎么摆，不管中心原子是 N、S 还是 O。课件把 H₂S、SO₂、NO₂ 一并归入 C2v，正是这个意思。',
+    atoms:[['N',0,0,0],
+      ['O', d*Math.sin(h),0, d*Math.cos(h)],
+      ['O',-d*Math.sin(h),0, d*Math.cos(h)]],
+    view:{yaw:-0.12, pitch:1.26}
+  }));
+})();
+
+/* ---- C2v：丙酮 ---- */
+(()=>{
+  const dCO=1.22, dCC=1.52, half=58.5*D2R;
+  const C0=[0,0,0], O=[0,0,dCO];
+  const m1=[dCC*Math.sin(half),0,-dCC*Math.cos(half)];
+  const at=[['C',...C0],['O',...O],['C',...m1],['C',...mX(m1)]];
+  /* 只算一侧甲基，另一侧用镜面生成，保证 σv 严格成立 */
+  methylH(m1, C0, 1.09).forEach(p=>at.push(['H',...p],['H',...mX(p)]));
+  MOLS.push(M({
+    id:'acetone', name:'丙酮', en:'acetone', f:'(CH3)2CO', pg:'C2v', geo:'平面三角形骨架',
+    note:'羰基碳 sp²，C=O 与两个 C—C 共面，C₂ 轴沿 C=O。两个甲基必须"同向对齐"才有 σv：把任一甲基整体转过 60°，对称性立刻从 C2v 掉到 C2。课件列丙酮属 C2v，说的就是这种对齐构象。',
+    atoms:at,
+    view:{yaw:-0.12, pitch:1.24}
+  }));
+})();
+
+/* ---- C2v：呋喃 ---- */
+(()=>{
+  const R=1.157, at=[];
+  const ang=[90,18,306,234,162];               /* 90°: O；18/162: CH；234/306: CH */
+  ang.forEach((a,i)=>{
+    const t=a*D2R;
+    at.push([i===0?'O':'C', R*Math.cos(t), R*Math.sin(t), 0]);
+  });
+  ang.slice(1).forEach(a=>{
+    const t=a*D2R, R2=R+1.08;
+    at.push(['H', R2*Math.cos(t), R2*Math.sin(t), 0]);
+  });
+  MOLS.push(M({
+    id:'furan', name:'呋喃', en:'furan', f:'C4H4O', pg:'C2v', geo:'平面正五边形',
+    note:'氧原子占五元环顶端，C₂ 轴穿过 O 与对边中点——所以它是 C2v 而不是 C5v（五边形本身没有五重轴）。芳香性来自 6π 电子（O 的一对孤对参与共轭）。课件把呋喃与吡啶、环戊烯并列，都是"平面环 + 一个方向"的 C2v。',
+    atoms:at,
+    view:{yaw:-0.34, pitch:0.32}
+  }));
+})();
+
+/* ---- C2v：顺式丁二烯 ---- */
+(()=>{
+  const dCC=1.46, dC=1.34, dCH=1.09, ang=123*D2R;
+  const C2=[-dCC/2,0,0], C3=[dCC/2,0,0];
+  const u=[Math.cos(ang), Math.sin(ang), 0];
+  const C1=add(C2, mul(u,dC)), C4=mX(C1);
+  const at=[['C',...C1],['C',...C2],['C',...C3],['C',...C4]];
+  const a=norm(sub(C2,C1));
+  [-120,120].forEach(deg=>{
+    const t=deg*D2R;
+    const dir=[a[0]*Math.cos(t)-a[1]*Math.sin(t), a[0]*Math.sin(t)+a[1]*Math.cos(t), 0];
+    const h=add(C1, mul(dir,dCH));
+    at.push(['H',...h],['H',...mX(h)]);
+  });
+  const a1=norm(sub(C1,C2)), a2=norm(sub(C3,C2));
+  const hd=norm(mul(add(a1,a2),-1));
+  const h=add(C2, mul(hd,dCH));
+  at.push(['H',...h],['H',...mX(h)]);
+  MOLS.push(M({
+    id:'cisbutadiene', name:'顺式丁二烯', en:'s-cis-butadiene', f:'C4H6', pg:'C2v', geo:'平面 U 形',
+    note:'两个双键被单键连着，绕 C—C 单键转到"同侧"就是 s-cis 构象：四个碳共面成 U 形，C₂ 轴垂直于 C₂—C₃ 键并平分它。转到另一侧（s-trans）会变成 C2h——同一分子的两种构象属于两个不同的点群，这是构象分析里最直观的一课。',
+    atoms:at,
+    view:{yaw:-0.28, pitch:0.34}
+  }));
+})();
+
+/* ---- C2v：环戊烯 ---- */
+(()=>{
+  const R=1.31, at=[];
+  const ang=[90,18,306,234,162];          /* 90: sp³ CH2；306/234: C=C；18/162: CH */
+  ang.forEach(a=>{
+    const t=a*D2R;
+    at.push(['C', R*Math.cos(t), R*Math.sin(t), 0]);
+  });
+  ang.slice(1).forEach(a=>{
+    const t=a*D2R, R2=R+1.08;
+    at.push(['H', R2*Math.cos(t), R2*Math.sin(t), 0]);
+  });
+  const phi=53.5*D2R;
+  [1,-1].forEach(s=>at.push(['H', 0, R+1.09*Math.cos(phi), s*1.09*Math.sin(phi)]));
+  MOLS.push(M({
+    id:'cyclopentene', name:'环戊烯', en:'cyclopentene', f:'C5H8', pg:'C2v', geo:'平面五元环',
+    note:'环上只有一个双键，于是 C₂ 轴只能穿过双键对面的那个 CH₂ 与 C=C 的中点。顶端 CH₂ 的两个 H 一上一下，正好落在垂直镜面里——所以环必须是平面，一旦皱起来就只剩 C2 甚至 C1。与环丙烷（D3h）、环己烷（D3d）对照，能看清"环的大小 + 有无双键"如何决定点群。',
+    atoms:at,
+    view:{yaw:-0.36, pitch:0.40}
+  }));
+})();
+
+/* ---- C2v：4-氯吡啶 ---- */
+(()=>{
+  const R=1.39, RH=2.47, RCl=3.13, at=[];
+  at.push(['N',0,0,R]);
+  for(let k=1;k<6;k++){
+    const t=k*60*D2R;
+    at.push(['C', R*Math.sin(t),0, R*Math.cos(t)]);
+  }
+  [1,2,4,5].forEach(k=>{
+    const t=k*60*D2R;
+    at.push(['H', RH*Math.sin(t),0, RH*Math.cos(t)]);
+  });
+  at.push(['Cl', 0,0,-RCl]);
+  MOLS.push(M({
+    id:'clpyridine', name:'4-氯吡啶', en:'4-chloropyridine', f:'C5H4ClN', pg:'C2v', geo:'平面正六边形（对位二取代）',
+    note:'吡啶的 4 位 H 换成 Cl，点群仍是 C2v——取代基落在原有 C₂ 轴上，对称性没有丢失。但若换到 2 位或 3 位，C₂ 轴就被破坏，只剩 Cs（1 个镜面）。课件用它说明"对位取代保对称、邻/间位取代破对称"。',
+    atoms:at,
+    view:{yaw:-0.12, pitch:1.24}
+  }));
+})();
+
+/* ---- C2v：氯苯 ---- */
+(()=>{
+  const R=1.39, RH=2.47, RCl=3.13, at=[];
+  for(let k=0;k<6;k++){
+    const t=k*60*D2R;
+    at.push(['C', R*Math.cos(t), R*Math.sin(t), 0]);
+  }
+  for(let k=1;k<6;k++){
+    const t=k*60*D2R;
+    at.push(['H', RH*Math.cos(t), RH*Math.sin(t), 0]);
+  }
+  at.push(['Cl', RCl,0,0]);
+  MOLS.push(M({
+    id:'chlorobenzene', name:'氯苯', en:'chlorobenzene', f:'C6H5Cl', pg:'C2v', geo:'平面正六边形（单取代）',
+    note:'苯的一元取代物：C₆ 轴被取代基"打断"，只剩沿 C—Cl 的 C₂ 轴和两个 σv，D6h 一下跌到 C2v，同时从无极性变成有极性（偶极矩 ≈ 1.7 D）。课件末页的"分子—点群—偶极矩—旋光性"表里，氯苯正是 C2v·有极矩·无旋光的代表。',
+    atoms:at,
+    view:{yaw:-0.42, pitch:0.34}
+  }));
+})();
+
+/* ---- C2v：船式环己烷 ---- */
+(()=>{
+  const a=1.216, b=1.269, c=0.770, h=0.75;
+  const C1=[0,a,h], C2=[b,c,0], C3=[b,-c,0], C4=[0,-a,h], C5=[-b,-c,0], C6=[-b,c,0];
+  const at=[['C',...C1],['C',...C2],['C',...C3],['C',...C4],['C',...C5],['C',...C6]];
+  const h1=tetraH(C1,C2,C6,1.09), h2=tetraH(C2,C1,C3,1.09);
+  h1.forEach(p=>at.push(['H',...p],['H',...mY(p)]));                        /* C1 / C4 */
+  h2.forEach(p=>at.push(['H',...p],['H',...mY(p)]));                        /* C2 / C3 */
+  h2.forEach(p=>at.push(['H',...mX(p)],['H',...mX(mY(p))]));                /* C6 / C5 */
+  MOLS.push(M({
+    id:'cyclohexane_boat', name:'环己烷（船式）', en:'cyclohexane (boat)', f:'C6H12', pg:'C2v', geo:'船式',
+    note:'船式与椅式是同一分子的两种构象，点群却不同：椅式有反演中心 i（D3d，12 个操作），船式没有 i，只剩 C₂ + 两个 σv（C2v，4 个操作）。船式的两个"船首"碳同侧翘起，船首氢相距仅约 1.8 Å，位阻使它比椅式高约 29 kJ/mol——对称性直接对应能量。',
+    atoms:at,
+    view:{yaw:-0.34, pitch:0.56}
+  }));
+})();
+
+/* ---- C3v：三聚甲醛 ---- */
+(()=>{
+  const hz=0.24, R=Math.sqrt(1.43*1.43-4*hz*hz), at=[], ring=[];
+  for(let k=0;k<6;k++){
+    const t=k*60*D2R;
+    const p=[R*Math.cos(t), R*Math.sin(t), (k%2===0)?hz:-hz];
+    ring.push(p);
+    at.push([(k%2===0)?'O':'C',...p]);
+  }
+  ring.forEach((p,k)=>{
+    if(k%2===0) return;                         /* 只在 C 上挂 H */
+    at.push(['H', p[0], p[1], p[2]-1.09]);      /* 直立键 */
+    const r=norm([p[0],p[1],0]);
+    const d=norm([r[0]*0.95, r[1]*0.95, 0.55]);
+    at.push(['H', p[0]+d[0]*1.09, p[1]+d[1]*1.09, p[2]+d[2]*1.09]);
+  });
+  MOLS.push(M({
+    id:'trioxane', name:'三聚甲醛', en:'1,3,5-trioxane', f:'C3H6O3', pg:'C3v', geo:'椅式六元环',
+    note:'甲醛的三聚体：六元环上 O 与 CH₂ 严格交替，整体还是椅式。C₃ 轴沿环的平均轴，3 个 σv 各含一个 O 和一个对位 C。注意它和椅式环己烷的区别——环己烷是 D3d（有 C₂ 和 i），三聚甲醛因 O/C 交替而丢掉了 C₂，只剩 C3v。',
+    atoms:at,
+    view:{yaw:-0.32, pitch:0.50}
+  }));
+})();
+
+/* ---- C3v：一氯甲烷 ---- */
+(()=>{
+  const d=1.09, ang=108.5*D2R, at=[['C',0,0,0],['Cl',0,0,1.78]];
+  for(let k=0;k<3;k++){
+    const t=k*120*D2R;
+    at.push(['H', d*Math.sin(ang)*Math.cos(t), d*Math.sin(ang)*Math.sin(t), d*Math.cos(ang)]);
+  }
+  MOLS.push(M({
+    id:'ch3cl', name:'一氯甲烷', en:'chloromethane', f:'CH3Cl', pg:'C3v', geo:'四面体形',
+    note:'C3v 的最简有机实例：C₃ 轴沿 C—Cl 键，3 个 σv 各含一条 C—H 键。与 CH₄（Td，4 条 C₃）相比，只换掉一个 H 就把 4 条 C₃ 砍成 1 条，还"长"出了极性——点群降低往往伴随偶极矩出现。',
+    atoms:at,
+    view:{yaw:-0.42, pitch:0.30}
+  }));
+})();
+
+/* ---- C3v：奎宁环 ---- */
+(()=>{
+  const zT=1.275, r=1.3805, z1=0.770;
+  const at=[['C',0,0,zT],['N',0,0,-zT],['H',0,0,zT+1.09]];
+  for(let k=0;k<3;k++){
+    const t=k*120*D2R;
+    const up=[r*Math.cos(t), r*Math.sin(t), z1];
+    const dn=[r*Math.cos(t), r*Math.sin(t), -z1];
+    at.push(['C',...up],['C',...dn]);
+    tetraH(up,[0,0,zT],dn,1.09).forEach(p=>at.push(['H',...p]));
+    tetraH(dn,[0,0,-zT],up,1.09).forEach(p=>at.push(['H',...p]));
+  }
+  MOLS.push(M({
+    id:'quinuclidine', name:'奎宁环', en:'quinuclidine (1-azabicyclo[2.2.2]octane)', f:'C7H13N', pg:'C3v', geo:'笼状（双环）',
+    note:'1-氮杂双环[2.2.2]辛烷：三条 —CH₂—CH₂— 桥把顶端的 CH 与底端的 N 连成笼子，C₃ 轴穿过 N 与 CH，3 个 σv 各含一条桥。与三乙烯二胺（DABCO）只差顶端那个原子——N 换成 CH 就丢掉了 σh 和 3 条 C₂，D3h 降为 C3v。',
+    atoms:at,
+    view:{yaw:-0.40, pitch:0.34}
+  }));
+})();
+
+/* ---- C4v：五硼烷(9) ---- */
+(()=>{
+  const r=1.273, hA=1.142, at=[['B',0,0,hA],['H',0,0,hA+1.19]];
+  for(let k=0;k<4;k++){
+    const t=(45+k*90)*D2R;
+    const p=[r*Math.cos(t), r*Math.sin(t), 0];
+    at.push(['B',...p]);
+    const rad=norm([p[0],p[1],0]);
+    const dir=norm([rad[0]*0.85, rad[1]*0.85, 0.53]);
+    at.push(['H', p[0]+dir[0]*1.19, p[1]+dir[1]*1.19, p[2]+dir[2]*1.19]);
+  }
+  for(let k=0;k<4;k++){
+    const t=k*90*D2R;
+    at.push(['H', 1.40*Math.cos(t), 1.40*Math.sin(t), 0.32]);   /* B—H—B 桥氢 */
+  }
+  MOLS.push(M({
+    id:'b5h9', name:'五硼烷(9)', en:'pentaborane(9)', f:'B5H9', pg:'C4v', geo:'四方锥形',
+    note:'五个硼排成四方锥：锥顶 B 带 1 个端基 H，四个底边 B 各带 1 个端基 H，底边之间还有 4 个 B—H—B 桥氢。C₄ 轴沿锥轴，4 个 σv 穿底边 B 与桥氢。它是 C4v 的经典硼烷实例，也是"缺电子化合物"多点键结构的教科书模型。',
+    atoms:at,
+    view:{yaw:-0.44, pitch:0.40}
+  }));
+})();
+
+/* ---- D2h：对苯醌 ---- */
+(()=>{
+  const R=1.39, dCO=1.22, RH=2.47, at=[];
+  for(let k=0;k<6;k++){
+    const t=k*60*D2R;
+    at.push(['C', R*Math.cos(t), R*Math.sin(t), 0]);
+  }
+  [1,2,4,5].forEach(k=>{
+    const t=k*60*D2R;
+    at.push(['H', RH*Math.cos(t), RH*Math.sin(t), 0]);
+  });
+  [0,3].forEach(k=>{
+    const t=k*60*D2R;
+    at.push(['O', (R+dCO)*Math.cos(t), (R+dCO)*Math.sin(t), 0]);
+  });
+  MOLS.push(M({
+    id:'benzoquinone', name:'对苯醌', en:'p-benzoquinone', f:'C6H4O2', pg:'D2h', geo:'平面六元环（对位二酮）',
+    note:'环上两个对位 CH 换成 C=O，两个羰基共线穿过环心。分子仍是平面，且保留 3 条互相垂直的 C₂、3 个 σ 和 i——正是课件 D2h 那一页点名的"长方形骨架"。与萘、对二氯苯、草酸根同群，这四个凑在一起就是 D2h 的完整图景。',
+    atoms:at,
+    view:{yaw:-0.40, pitch:0.34}
+  }));
+})();
+
+/* ---- D2h：草酸根 ---- */
+(()=>{
+  const c=0.78, dCO=1.25, at=[['C',-c,0,0],['C',c,0,0]];
+  [-1,1].forEach(sx=>{
+    [-1,1].forEach(sy=>{
+      at.push(['O', sx*c + sx*Math.cos(120*D2R)*dCO, sy*Math.sin(120*D2R)*dCO, 0]);
+    });
+  });
+  MOLS.push(M({
+    id:'oxalate', name:'草酸根', en:'oxalate anion', f:'C2O4²⁻', pg:'D2h', geo:'平面十字形',
+    note:'两个碳各带两个氧，全部共面，整体是个"十字"：C—C 键轴、垂直它的面内轴、垂直分子平面的轴都是 C₂，再加 σh、两个 σv 和 i。D2h 里最小的分子之一——只有 6 个原子，却把 D2h 的 8 个操作全占齐了，适合作为入门第一个 D2h 例子。',
+    atoms:at,
+    view:{yaw:-0.30, pitch:0.30}
+  }));
+})();
+
+/* ---- D2h：吡嗪 ---- */
+(()=>{
+  const R=1.39, RH=2.47, at=[];
+  for(let k=0;k<6;k++){
+    const t=k*60*D2R;
+    at.push([(k%3===0)?'N':'C', R*Math.cos(t), R*Math.sin(t), 0]);
+  }
+  [1,2,4,5].forEach(k=>{
+    const t=k*60*D2R;
+    at.push(['H', RH*Math.cos(t), RH*Math.sin(t), 0]);
+  });
+  MOLS.push(M({
+    id:'pyrazine', name:'吡嗪', en:'pyrazine (1,4-diazine)', f:'C4H4N2', pg:'D2h', geo:'平面正六边形（对位二氮）',
+    note:'苯环上两个对位 CH 换成 N。苯是 D6h，吡啶（一个 N）掉到 C2v，吡嗪（两个对位的 N）却"回升"到 D2h——因为对位取代重新造出了第二条 C₂ 和垂直分子平面的 σv。这条"苯 → 吡啶 → 吡嗪"的对称性曲线，正好说明取代位置比取代数目更重要。',
+    atoms:at,
+    view:{yaw:-0.40, pitch:0.34}
+  }));
+})();
+
+/* ---- D3h：重叠式乙烷 ---- */
+(()=>{
+  const z=0.77, d=1.09, ang=109.47*D2R, at=[];
+  [1,-1].forEach(s=>{
+    at.push(['C',0,0,s*z]);
+    for(let k=0;k<3;k++){
+      const t=k*120*D2R;
+      at.push(['H', d*Math.sin(ang)*Math.cos(t), d*Math.sin(ang)*Math.sin(t),
+        s*(z + d*Math.abs(Math.cos(ang)))]);
+    }
+  });
+  MOLS.push(M({
+    id:'ethane_eclipsed', name:'乙烷（重叠式）', en:'ethane (eclipsed)', f:'C2H6', pg:'D3h', geo:'重叠构象',
+    note:'两端甲基的 C—H 键正面相对（二面角 0°）。C₃ 轴沿 C—C，σh 就是垂直 C—C 的中分面，外加 3 条 C₂、3 个 σv。与交错式（D3d）比较：同一分子，只差 60° 的转动，点群就从 D3h 变成 D3d，能量差约 12 kJ/mol。',
+    atoms:at,
+    view:{yaw:-0.30, pitch:0.40}
+  }));
+})();
+
+/* ---- D3h：三乙烯二胺 DABCO ---- */
+(()=>{
+  const zN=1.275, z1=0.770;
+  const r=Math.sqrt(1.47*1.47-(zN-z1)*(zN-z1));
+  const at=[['N',0,0,zN],['N',0,0,-zN]];
+  for(let k=0;k<3;k++){
+    const t=k*120*D2R;
+    const up=[r*Math.cos(t), r*Math.sin(t), z1];
+    const dn=[r*Math.cos(t), r*Math.sin(t), -z1];
+    at.push(['C',...up],['C',...dn]);
+    tetraH(up,[0,0,zN],dn,1.09).forEach(p=>at.push(['H',...p]));
+    tetraH(dn,[0,0,-zN],up,1.09).forEach(p=>at.push(['H',...p]));
+  }
+  MOLS.push(M({
+    id:'dabco', name:'三乙烯二胺', en:'DABCO (1,4-diazabicyclo[2.2.2]octane)', f:'C6H12N2', pg:'D3h', geo:'笼状（双环）',
+    note:'三个 —CH₂—CH₂— 桥把上下两个 N 连成对称的笼子：C₃ 轴沿 N···N，中分面就是 σh，另有 3 条 C₂ 与 3 个 σv，共 12 个操作。它是课件 D3h 页的"三棱柱/笼状"代表，与奎宁环只差顶端一个 N/CH——那一个原子的差别就是 D3h 与 C3v 的分界。',
+    atoms:at,
+    view:{yaw:-0.40, pitch:0.34}
+  }));
+})();
+
+/* ============================================================
+   3d. 直线型分子案例（C∞v / D∞h）
+   —— 线性分子只落这两族，判据就一条：有没有对称中心 i
+   ============================================================ */
+
+/* ---- C∞v：一氧化碳 CO ---- */
+MOLS.push(M({
+  id:'co', name:'一氧化碳', en:'carbon monoxide', f:'CO', pg:'C∞v', geo:'直线形',
+  note:'C≡O 只有两个原子，键轴本身就是 C∞ 轴：绕它转任意角度都重合。异核、无 i、无 σh，所以是 C∞v。它与 N₂ 等电子（都是 14 价电子）、键长也接近，但正因为两端原子不同，D∞h 就降成了 C∞v——这对分子是"电子数相同 ≠ 点群相同"的最好例子。',
+  atoms:[['C',-0.564,0,0],['O',0.564,0,0]],
+  sym:LIN(false)
+}));
+
+/* ---- C∞v：氰化氢 HCN ---- */
+MOLS.push(M({
+  id:'hcn', name:'氰化氢', en:'hydrogen cyanide', f:'HCN', pg:'C∞v', geo:'直线形',
+  note:'H—C≡N 三原子共线。三类原子各不相同，反演会把 H 送到 N 的位置上而无法重合，所以没有 i → C∞v。含轴的 σv 有无穷多个（任何包含键轴的平面都是），但没有垂直于键轴的 σh，也没有垂直于轴的 C₂。',
+  atoms:[['H',-1.1105,0,0],['C',-0.0455,0,0],['N',1.1105,0,0]],
+  sym:LIN(false)
+}));
+
+/* ---- C∞v：一氧化二氮 N2O ---- */
+MOLS.push(M({
+  id:'n2o', name:'一氧化二氮', en:'nitrous oxide', f:'N2O', pg:'C∞v', geo:'直线形',
+  note:'实际结构是 N≡N⁺—O⁻，与 CO₂ 等电子、同为三原子直线形，很多人顺口就说它 D∞h——不对。两端一个是 N、一个是 O，反演不重合，只能判 C∞v。这种"看上去对称、其实两端不同"的线性分子，是最常见的点群误判来源。',
+  atoms:[['N',-1.156,0,0],['N',-0.028,0,0],['O',1.156,0,0]],
+  sym:LIN(false)
+}));
+
+/* ---- C∞v：羰基硫 OCS ---- */
+MOLS.push(M({
+  id:'ocs', name:'羰基硫', en:'carbonyl sulfide', f:'COS', pg:'C∞v', geo:'直线形',
+  note:'S=C=O，与 CO₂ 同构、同价电子数，但两端是 S 与 O。沿键轴转 180° 再反演，S 恰好落在 O 的位置——不重合，故无 i，属 C∞v。把它和 N₂O、CO₂ 三个并排看，就能明白"直线形"本身并不决定点群。',
+  atoms:[['S',-1.36,0,0],['C',0.20,0,0],['O',1.36,0,0]],
+  sym:LIN(false)
+}));
+
+/* ---- D∞h：氢分子 H2 ---- */
+MOLS.push(M({
+  id:'h2', name:'氢分子', en:'dihydrogen', f:'H2', pg:'D∞h', geo:'直线形',
+  note:'同核双原子里最简单的一个，也是对称性最高的分子之一（群阶 ∞）。两个 H 完全等价，分子中心天然是反演中心 i，过中心垂直于键轴的平面是 σh，含轴平面有无穷多个 σv。所有同核双原子（H₂、N₂、O₂、F₂、Cl₂）统统是 D∞h。',
+  atoms:[['H',-0.37,0,0],['H',0.37,0,0]],
+  sym:LIN(true)
+}));
+
+/* ---- D∞h：氮分子 N2 ---- */
+MOLS.push(M({
+  id:'n2', name:'氮分子', en:'dinitrogen', f:'N2', pg:'D∞h', geo:'直线形',
+  note:'N≡N 键长 1.098 Å，是键能最大的双原子键之一。同核 ⇒ 有 i ⇒ D∞h。请把它和 CO 对照：电子数、键长几乎一样，只因两端同不同，一个 D∞h、一个 C∞v——这直接决定了 CO 有偶极矩而 N₂ 没有。',
+  atoms:[['N',-0.549,0,0],['N',0.549,0,0]],
+  sym:LIN(true)
+}));
+
+/* ---- D∞h：乙炔 C2H2 ---- */
+MOLS.push(M({
+  id:'c2h2', name:'乙炔', en:'acetylene', f:'C2H2', pg:'D∞h', geo:'直线形',
+  note:'四个原子全部共线：H—C≡C—H。分子中心落在 C≡C 中点上，就是反演中心；过中点垂直于键轴的平面是 σh。乙炔是"多原子线性分子属 D∞h"的标准案例，同族的还有二卤乙炔、丁二炔等。',
+  atoms:[['H',-1.66,0,0],['C',-0.60,0,0],['C',0.60,0,0],['H',1.66,0,0]],
+  sym:LIN(true)
+}));
+
+/* ---- D∞h：二硫化碳 CS2 ---- */
+MOLS.push(M({
+  id:'cs2', name:'二硫化碳', en:'carbon disulfide', f:'CS2', pg:'D∞h', geo:'直线形',
+  note:'S=C=S，与 CO₂ 完全同构、价电子数也相同，中心 C 是反演中心，因此 D∞h。把两个 O 换成 S、键长从 1.16 拉到 1.55 Å，点群一点没变——这是"点群只看几何、不看元素"的注脚，但前提是两端换成同一种元素，否则就掉回 C∞v 了。',
+  atoms:[['S',-1.55,0,0],['C',0,0,0],['S',1.55,0,0]],
+  sym:LIN(true)
+}));
+
+/* ---- D∞h：二氟化氙 XeF2 ---- */
+MOLS.push(M({
+  id:'xef2', name:'二氟化氙', en:'xenon difluoride', f:'XeF2', pg:'D∞h', geo:'直线形',
+  note:'VSEPR：Xe 有 5 对价电子，3 对孤对全部挤在赤道位置，两个 F 只能一上一下——结果是一条直线。Xe 居中、两端同为 F，有 i ⇒ D∞h。同族的 XeF₄ 是平面正方形（D4h）、XeF₆ 是畸变八面体（Oh），可见"中心原子孤对数目"直接改点群。',
+  atoms:[['F',-1.98,0,0],['Xe',0,0,0],['F',1.98,0,0]],
+  view:{yaw:-0.20, pitch:0.18},
+  sym:LIN(true)
+}));
+
+/* ---- D∞h：二氰合银酸根 [Ag(CN)2]- ---- */
+MOLS.push(M({
+  id:'agcn2', name:'二氰合银酸根', en:'dicyanoargentate(I)', f:'[Ag(CN)2]⁻', pg:'D∞h', geo:'直线形',
+  note:'Ag⁺ 取 sp 杂化，两个 CN⁻ 分列两侧成 180°，N≡C—Ag—C≡N 全共线，中心 Ag 就是反演中心，属 D∞h。配离子同样用点群描述：同族的 [Au(CN)₂]⁻、[CuCl₂]⁻ 都是 D∞h，而四面体的 [Zn(CN)₄]²⁻ 就跳到 Td 了。',
+  atoms:[['N',-3.26,0,0],['C',-2.11,0,0],['Ag',0,0,0],['C',2.11,0,0],['N',3.26,0,0]],
+  view:{yaw:-0.18, pitch:0.16, zoom:0.86},
+  sym:LIN(true)
+}));
+
+/* ============================================================
+   4. 点群元数据（族 / 中文说明）
+   ============================================================ */
+const PG_INFO = {
+  'C1':  {cn:'无对称构型',    fam:'非轴向'},
+  'Ci':  {cn:'反式平面',      fam:'非轴向'},
+  'Cs':  {cn:'单镜面平面',    fam:'非轴向'},
+  'C∞v': {cn:'线性·异核',     fam:'线性'},
+  'D∞h': {cn:'线性·同核',     fam:'线性'},
+  'C2':  {cn:'扭曲链型',      fam:'Cn'},
+  'C3':  {cn:'螺旋桨型',      fam:'Cn'},
+  'C4':  {cn:'四重螺旋桨',    fam:'Cn'},
+  'C2v': {cn:'弯曲形',        fam:'Cnv'},
+  'C3v': {cn:'三角锥形',      fam:'Cnv'},
+  'C4v': {cn:'四方锥形',      fam:'Cnv'},
+  'C5v': {cn:'五重锥形',      fam:'Cnv'},
+  'C2h': {cn:'反式平面',      fam:'Cnh'},
+  'C3h': {cn:'平面三角形',    fam:'Cnh'},
+  'D3':  {cn:'三重螺旋',      fam:'Dn'},
+  'D2h': {cn:'平面矩形',      fam:'Dnh'},
+  'D3h': {cn:'平面三角形',    fam:'Dnh'},
+  'D4h': {cn:'平面四方形',    fam:'Dnh'},
+  'D5h': {cn:'五重夹心',      fam:'Dnh'},
+  'D6h': {cn:'平面正六边形',  fam:'Dnh'},
+  'D2d': {cn:'两端正交',      fam:'Dnd'},
+  'D3d': {cn:'交错构象',      fam:'Dnd'},
+  'D4d': {cn:'冠式',          fam:'Dnd'},
+  'D5d': {cn:'五重交错',      fam:'Dnd'},
+  'Td':  {cn:'正四面体形',    fam:'多面体'},
+  'Oh':  {cn:'正八面体形',    fam:'多面体'},
+  'Ih':  {cn:'正二十面体形',  fam:'多面体'}
+};
+const FAM_ORDER = ['非轴向','线性','Cn','Cnv','Cnh','Dn','Dnh','Dnd','多面体'];
+const FAM_LABEL = {
+  '非轴向':'非轴向分子', '线性':'线性分子', 'Cn':'Cₙ 族',
+  'Cnv':'Cₙᵥ 族', 'Cnh':'Cₙₕ 族', 'Dn':'Dₙ 族（无镜面，全手性）',
+  'Dnh':'Dₙₕ 族', 'Dnd':'Dₙd 族', '多面体':'多面体群'
+};
+const PG_ORDER = ['C1','Ci','Cs','C∞v','D∞h','C2','C3','C4','C2v','C3v','C4v','C5v',
+                  'C2h','C3h','D3','D2h','D3h','D4h','D5h','D6h',
+                  'D2d','D3d','D4d','D5d','Td','Oh','Ih'];
+
+/* 点群符号渲染（下标） */
+function pgHTML(pg){
+  return pg.replace(/(\d+)/g,'<sub>$1</sub>').replace(/∞/g,'<sub>∞</sub>').replace(/([vdh])/g,'<sub>$1</sub>');
+}
+function pgFlat(pg){ return pg; }
+
+/* 点群阶与完整对称操作清单（教学信息） */
+const PG_SYM = {
+  'C1':  {order:1,  list:'E'},
+  'Ci':  {order:2,  list:'E, i'},
+  'Cs':  {order:2,  list:'E, σ'},
+  'C∞v': {order:'∞', list:'E, 2C∞, ∞σv'},
+  'D∞h': {order:'∞', list:'E, 2C∞, ∞σv, i, 2S∞, ∞C₂'},
+  'C2':  {order:2,  list:'E, C₂'},
+  'C3':  {order:3,  list:'E, 2C₃'},
+  'C4':  {order:4,  list:'E, 2C₄, C₂(=C₄²)'},
+  'C2v': {order:4,  list:'E, C₂, 2σv'},
+  'C3v': {order:6,  list:'E, 2C₃, 3σv'},
+  'C4v': {order:8,  list:'E, 2C₄, C₂, 4σv'},
+  'C5v': {order:10, list:'E, 2C₅, 2C₅², 5σv'},
+  'C2h': {order:4,  list:'E, C₂, i, σh'},
+  'C3h': {order:6,  list:'E, 2C₃, σh, 2S₃'},
+  'D3':  {order:6,  list:'E, 2C₃, 3C₂'},
+  'D2h': {order:8,  list:'E, 3C₂, i, 3σ'},
+  'D3h': {order:12, list:'E, 2C₃, 3C₂, σh, 2S₃, 3σv'},
+  'D4h': {order:16, list:'E, 2C₄, C₂, 2C₂′+2C₂″, i, 2S₄, σh, 2σv+2σd'},
+  'D5h': {order:20, list:'E, 2C₅, 2C₅², 5C₂, σh, 2S₅, 2S₅³, 5σv'},
+  'D6h': {order:24, list:'E, 2C₆, 2C₃, C₂, 3C₂′+3C₂″, i, 2S₃, 2S₆, σh, 3σv+3σd'},
+  'D2d': {order:8,  list:'E, 2S₄, C₂, 2C₂′, 2σd'},
+  'D3d': {order:12, list:'E, 2C₃, 3C₂, i, 2S₆, 3σd'},
+  'D4d': {order:16, list:'E, 2S₈, 2C₄, 2S₈³, C₂, 4C₂′, 4σd'},
+  'D5d': {order:20, list:'E, 2C₅, 2C₅², 5C₂′, i, 2S₁₀, 2S₁₀³, 5σd'},
+  'Td':  {order:24, list:'E, 8C₃, 3C₂, 6S₄, 6σd'},
+  'Oh':  {order:48, list:'E, 8C₃, 6C₄, 6C₂, 3C₂(=C₄²), i, 6S₄, 8S₆, 3σh, 6σd'},
+  'Ih':  {order:120,list:'E, 12C₅, 12C₅², 20C₃, 15C₂, i, 12S₁₀, 12S₁₀³, 20S₆, 15σ'}
+};
+
+/* ============================================================
+   5. 颜色工具
+   ============================================================ */
+function hex2rgb(h){
+  h=h.replace('#','');
+  if(h.length===3) h=h.split('').map(c=>c+c).join('');
+  return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];
+}
+function mix(a,b,t){
+  const A=hex2rgb(a), B=hex2rgb(b);
+  return `rgb(${Math.round(lerp(A[0],B[0],t))},${Math.round(lerp(A[1],B[1],t))},${Math.round(lerp(A[2],B[2],t))})`;
+}
+function rgba(hex,a){
+  const A=hex2rgb(hex);
+  return `rgba(${A[0]},${A[1]},${A[2]},${a})`;
+}
+const AXIS_COLOR = {2:'#e08a35', 3:'#c155c9', 4:'#7a5ada', 5:'#2f7fd0', 6:'#159aa6', 99:'#159aa6'};
+const PLANE_COLOR = '#d99a12';
+const CENTER_COLOR = '#0e8b83';
+
+/* ============================================================
+   6. 视图状态
+   ============================================================ */
+const S = {
+  mol:null,
+  pos:null,          // 当前显示坐标
+  ghost:false,       // 是否叠加原始位置
+  yaw:-0.38, pitch:0.24,
+  zoom:1,
+  spin:false,
+  show:{axes:true, planes:true, center:true},
+  hi:null,           // 高亮的对称元素类
+  radius:4,
+  center:[0,0,0],
+  ball:1
+};
+let anim=null;
+let dirty=true;
+
+const cv = document.getElementById('view');
+const ctx = cv.getContext('2d');
+let W=800, H=600;
+
+function resizeCanvas(){
+  const box = cv.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio||1, 2);
+  W = Math.max(240, box.width); H = Math.max(200, box.height);
+  cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  dirty = true;
+}
+
+/* 透视投影工厂 */
+function makeProject(){
+  const cy=Math.cos(S.yaw), sy=Math.sin(S.yaw);
+  const cp=Math.cos(S.pitch), sp=Math.sin(S.pitch);
+  const focal = Math.min(W,H)*1.46;
+  const dist = S.radius*3.85/S.zoom;
+  const ox=S.center[0], oy=S.center[1], oz=S.center[2];
+  return p0=>{
+    const p = [p0[0]-ox, p0[1]-oy, p0[2]-oz];
+    const x = p[0]*cy + p[2]*sy;
+    const z = -p[0]*sy + p[2]*cy;
+    const y = p[1];
+    const y2 = y*cp - z*sp;
+    const z2 = y*sp + z*cp;
+    const zc = Math.max(dist - z2, 0.25);
+    const s = focal/zc;
+    return {x:W/2 + x*s, y:H/2 - y2*s, s, z:z2, zc};
+  };
+}
+
+/* ============================================================
+   7. 绘制原语
+   ============================================================ */
+function sphere(x,y,r,fill,edge,alpha){
+  if(r<0.35) return;
+  ctx.globalAlpha = alpha===undefined?1:alpha;
+  const g = ctx.createRadialGradient(x-r*0.36, y-r*0.40, r*0.04, x-r*0.06, y-r*0.06, r*1.12);
+  g.addColorStop(0,    mix(fill,'#ffffff',0.72));
+  g.addColorStop(0.32, mix(fill,'#ffffff',0.30));
+  g.addColorStop(0.72, fill);
+  g.addColorStop(1,    mix(fill,'#000000',0.46));
+  ctx.beginPath(); ctx.arc(x,y,r,0,6.28318); ctx.fillStyle=g; ctx.fill();
+  if(r>1.6){
+    ctx.strokeStyle = edge; ctx.lineWidth = Math.max(0.45, r*0.055); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function bondSeg(a,b,ca,cb,w,alpha){
+  const g = ctx.createLinearGradient(a.x,a.y,b.x,b.y);
+  g.addColorStop(0,    mix(ca,'#000000',0.30));
+  g.addColorStop(0.44, mix(ca,'#000000',0.12));
+  g.addColorStop(0.56, mix(cb,'#000000',0.12));
+  g.addColorStop(1,    mix(cb,'#000000',0.30));
+  ctx.globalAlpha = alpha===undefined?1:alpha;
+  ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+  ctx.strokeStyle=g; ctx.lineWidth=w; ctx.lineCap='round'; ctx.stroke();
+  ctx.globalAlpha=1;
+}
+
+/* 镜面：投影圆盘 */
+function drawPlane(pr, plane, radius, hi, dim){
+  const n = plane.normal;
+  const [u,v] = basis(n);
+  const R = radius*1.06;
+  dim = (dim==null) ? 1 : dim;              /* 镜面越多，单个越淡，避免叠成一片 */
+  const pts = [];
+  for(let i=0;i<=56;i++){
+    const a = i/56*6.28318;
+    const q = add(plane.pt||[0,0,0], add(mul(u,R*Math.cos(a)), mul(v,R*Math.sin(a))));
+    pts.push(pr(q));
+  }
+  ctx.beginPath();
+  pts.forEach((p,i)=> i? ctx.lineTo(p.x,p.y) : ctx.moveTo(p.x,p.y));
+  ctx.closePath();
+  ctx.fillStyle = hi? rgba(PLANE_COLOR,0.115) : rgba(PLANE_COLOR,0.055*dim);
+  ctx.fill();
+  ctx.strokeStyle = hi? rgba(PLANE_COLOR,0.92) : rgba(PLANE_COLOR,0.42*Math.max(dim,0.5));
+  ctx.lineWidth = hi? 2 : 1.1;
+  ctx.stroke();
+}
+
+/* 旋转轴：线段 + 端点球 */
+function drawAxis(pr, ax, radius, hi, dim){
+  const d = ax.dir;
+  /* 映轴常与某条 Cₙ 共线（S₄ 与 C₂、S₆ 与 C₃），画短一点，两条标签才不会压在一起 */
+  const L = radius*(ax.sn ? 1.14 : 1.32);
+  const p1 = pr(mul(d,-L)), p2 = pr(mul(d,L));
+  const col = AXIS_COLOR[ax.n] || '#666';
+  const isInf = ax.n>90;
+  const isMain = ax.cls==='main';
+  dim = (dim==null) ? 1 : dim;          /* 次轴越多，单条越淡，避免糊成一片 */
+  ctx.beginPath(); ctx.moveTo(p1.x,p1.y); ctx.lineTo(p2.x,p2.y);
+  ctx.strokeStyle = hi? col : rgba(col, isMain? 0.78 : 0.6*dim);
+  ctx.lineWidth = hi? 2.8 : (isMain? 1.9 : 1.3);
+  ctx.lineCap='round'; ctx.stroke();
+  /* 端点标记 */
+  [[p1,1],[p2,1]].forEach(([p,k])=>{
+    ctx.beginPath(); ctx.arc(p.x,p.y, hi?4.2:(isMain?3.1:2.4), 0, 6.28318);
+    ctx.fillStyle = hi? col : rgba(col, isMain?0.88:0.74*dim); ctx.fill();
+    if(hi){ ctx.beginPath(); ctx.arc(p.x,p.y,7.5,0,6.28318);
+      ctx.strokeStyle=rgba(col,0.35); ctx.lineWidth=1.4; ctx.stroke(); }
+  });
+  /* 标签：主轴或高亮时才标，次轴不叠标签 */
+  if(isMain || hi){
+    const label = ax.sn ? ('S'+ax.n) : (isInf ? 'C∞' : 'C'+ax.n);
+    ctx.font = '600 '+(hi?13:11.5)+'px "Cambria Math",Georgia,serif';
+    ctx.textAlign='center'; ctx.textBaseline='bottom';
+    ctx.fillStyle = hi? col : rgba(col,0.8);
+    const px = p2.x, py = p2.y - 7;
+    ctx.save();
+    const tw = ctx.measureText(label).width;
+    ctx.fillStyle = 'rgba(255,255,255,.82)';
+    ctx.beginPath();
+    const rx=px-tw/2-4, ry=py-14, rw=tw+8, rh=16;
+    ctx.roundRect ? ctx.roundRect(rx,ry,rw,rh,4) : ctx.rect(rx,ry,rw,rh);
+    ctx.fill();
+    ctx.fillStyle = hi? col : rgba(col,0.9);
+    ctx.fillText(label, px, py);
+    ctx.restore();
+  }
+}
+
+/* 反演中心 */
+function drawCenter(pr, c, radius, hi){
+  const p = pr(c);
+  const col = CENTER_COLOR;
+  const r = Math.max(5, radius*pr(c).s*0.045);
+  ctx.beginPath(); ctx.arc(p.x,p.y, r, 0, 6.28318);
+  ctx.strokeStyle = hi? col : rgba(col,0.65); ctx.lineWidth = hi?2.6:1.6; ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(p.x-r*1.7,p.y); ctx.lineTo(p.x+r*1.7,p.y);
+  ctx.moveTo(p.x,p.y-r*1.7); ctx.lineTo(p.x,p.y+r*1.7);
+  ctx.strokeStyle = hi? rgba(col,0.85):rgba(col,0.45); ctx.lineWidth=1; ctx.stroke();
+  ctx.beginPath(); ctx.arc(p.x,p.y, Math.max(1.7,r*0.2), 0, 6.28318);
+  ctx.fillStyle = hi? col : rgba(col,0.8); ctx.fill();
+  if(hi){
+    ctx.font='600 12px "Cambria Math",Georgia,serif';
+    ctx.textAlign='center'; ctx.textBaseline='top';
+    ctx.fillStyle=col;
+    ctx.fillText('i', p.x, p.y+r+6);
+  }
+}
+
+/* ============================================================
+   8. 主绘制
+   ============================================================ */
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  const mol = S.mol;
+  if(!mol) return;
+  const pr = makeProject();
+  const pos = S.pos || mol.atoms.map(a=>a.p);
+  const hi = S.hi;
+  const focusOn = k => !hi || hi===k || hi.startsWith(k.split('_')[0]);
+
+  /* --- 镜面（分子之下） --- */
+  if(S.show.planes){
+    const all = mol.sym.planes;
+    const nP = all.length;
+    /* 镜面是无限大平面，十几张叠在一起会糊成一片雾。
+       超过 7 张时只画 4 张均匀分布的代表，点击面板某一行仍会全部高亮。 */
+    let list = all;
+    if(!hi && nP > 7){
+      list = [];
+      for(let i=0;i<4;i++) list.push(all[Math.round(i*(nP-1)/3)]);
+    }
+    const dim = list.length<=2 ? 1 : (list.length<=3 ? 0.85 : (list.length<=4 ? 0.72 : 0.6));
+    list.forEach((pl)=>{
+      const cls='cls_plane_'+pl.cls;
+      if(hi && hi!==cls) return;
+      drawPlane(pr, pl, S.radius, hi===cls, dim);
+    });
+  }
+
+  /* --- 收集分子图元 --- */
+  const items = [];
+  const atomsP = pos.map(p=>pr(p));
+
+  mol.bonds.forEach(([i,j])=>{
+    const a=atomsP[i], b=atomsP[j];
+    const z=Math.min(a.z,b.z)-0.001;   // 取较远者，使键被两端原子球正确遮挡
+    items.push({z, kind:'bond', a, b, i, j});
+  });
+  atomsP.forEach((p,i)=>{
+    items.push({z:p.z, kind:'atom', p, i});
+  });
+  items.sort((u,v)=>u.z-v.z);
+
+  items.forEach(it=>{
+    if(it.kind==='bond'){
+      const A=mol.atoms[it.i], B=mol.atoms[it.j];
+      const rr = Math.min(EL[A.el].r, EL[B.el].r)*0.28*S.ball;
+      const w = Math.max(1.4, rr*(it.a.s+it.b.s));
+      bondSeg(it.a, it.b, EL[A.el].c, EL[B.el].c, w, 1);
+    } else {
+      const A = mol.atoms[it.i];
+      const e = EL[A.el];
+      sphere(it.p.x, it.p.y, e.r*S.ball*it.p.s, e.c, e.e, 1);
+    }
+  });
+
+  /* --- 幽灵副本（动画中的原始位置） --- */
+  if(S.ghost && anim){
+    const gp = mol.atoms.map(a=>pr(a.p));
+    mol.bonds.forEach(([i,j])=>{
+      bondSeg(gp[i], gp[j], EL[mol.atoms[i].el].c, EL[mol.atoms[j].el].c,
+        Math.max(1.2, Math.min(EL[mol.atoms[i].el].r,EL[mol.atoms[j].el].r)*0.34*(gp[i].s+gp[j].s)), 0.16);
+    });
+    gp.forEach((p,i)=>{
+      const e=EL[mol.atoms[i].el];
+      sphere(p.x,p.y,e.r*S.ball*p.s*0.92, e.c, e.e, 0.17);
+    });
+  }
+
+  /* --- 对称元素 --- */
+  if(S.show.axes){
+    const perps = mol.sym.axes.filter(a=>a.cls!=='main');
+    const mains = mol.sym.axes.filter(a=>a.cls==='main');
+    /* 次轴先画（在下层、淡显），主轴后画压在上面 */
+    const dimA = perps.length<=2 ? 1 : (perps.length<=3 ? 0.9 : (perps.length<=6 ? 0.78 : 0.62));
+    perps.forEach((ax)=>{
+      const k = 'cls_axis_n'+ax.n;
+      if(hi && hi!=='cls_axis_perp' && hi!==k) return;
+      drawAxis(pr, ax, S.radius, hi===k || hi==='cls_axis_perp', dimA);
+    });
+    mains.forEach((ax)=>{
+      if(hi && hi!=='cls_axis_main') return;
+      drawAxis(pr, ax, S.radius, hi==='cls_axis_main');
+    });
+    (mol.sym.sn||[]).forEach((sn)=>{
+      if(hi && hi!=='cls_sn') return;
+      drawAxis(pr, {n:sn.n, dir:sn.dir, cls:'main', sn:true}, S.radius, hi==='cls_sn');
+    });
+  }
+  if(S.show.center && mol.sym.center){
+    if(!hi || hi==='cls_center') drawCenter(pr, mol.sym.center, S.radius, hi==='cls_center');
+  }
+}
+
+/* ============================================================
+   9. 对称操作（真实数学变换）
+   ============================================================ */
+function transformOp(op, p, t){
+  if(op.kind==='axis'){
+    return rot(p, op.dir, (2*Math.PI/op.n)*t);
+  }
+  if(op.kind==='plane'){
+    return lerp3(p, mirror(p, op.normal, op.pt), t);
+  }
+  if(op.kind==='center'){
+    return lerp3(p, invert(p, op.center), t);
+  }
+  if(op.kind==='sn'){
+    if(t<=0.5){
+      return rot(p, op.dir, (2*Math.PI/op.n)*(t/0.5));
+    }
+    const mid = rot(p, op.dir, 2*Math.PI/op.n);
+    return lerp3(mid, mirror(mid, op.dir, [0,0,0]), (t-0.5)/0.5);
+  }
+  return p;
+}
+/* t=1 处的严格结果（用于验证，不带插值） */
+function transformExact(op, p){
+  if(op.kind==='axis')   return rot(p, op.dir, 2*Math.PI/op.n);
+  if(op.kind==='plane')  return mirror(p, op.normal, op.pt);
+  if(op.kind==='center') return invert(p, op.center);
+  if(op.kind==='sn'){
+    const r = rot(p, op.dir, 2*Math.PI/op.n);
+    return mirror(r, op.dir, [0,0,0]);
+  }
+  return p;
+}
+
+/* 重合度验证：操作后坐标与原结构之间的最大最近邻偏差 */
+function verifyOp(op){
+  const mol = S.mol;
+  let worst = 0, worstEl = '';
+  mol.atoms.forEach((a,i)=>{
+    const q = transformExact(op, a.p);
+    let best = Infinity;
+    mol.atoms.forEach((b,j)=>{
+      if(b.el !== a.el) return;
+      const d = len(sub(q, b.p));
+      if(d < best) best = d;
+    });
+    if(best > worst){ worst = best; worstEl = a.el; }
+  });
+  return {dev:worst, el:worstEl};
+}
+
+function opLabel(op){
+  if(op.kind==='axis')   return op.inf ? 'C∞' : 'C'+op.n;
+  if(op.kind==='plane')  return 'σ';
+  if(op.kind==='center') return 'i';
+  if(op.kind==='sn')     return 'S'+op.n;
+  return 'E';
+}
+
+/* 操作结束后的判定播报 */
+function showOpResult(op){
+  const el = document.getElementById('opResult');
+  if(!el) return;
+  const {dev} = verifyOp(op);
+  const ok = dev < 0.02;
+  const lbl = opLabel(op);
+  /* 位移量：判断是否"原子压根没动"（如原子全在镜面内） */
+  let move = 0;
+  S.mol.atoms.forEach(a=>{ move = Math.max(move, len(sub(transformExact(op, a.p), a.p))); });
+  el.className = 'result show' + (ok ? '' : ' fail');
+  if(ok && move < 0.01){
+    el.innerHTML = `已完成 <b>${lbl}</b> 操作。所有原子本来就位于该对称元素上，`
+      + `操作后位置不变（最大位移 <code>${move.toFixed(4)} Å</code>）—— 因此必然重合。`;
+  } else if(ok){
+    el.innerHTML = `已完成 <b>${lbl}</b> 操作。操作后结构与原始结构最大偏差 `
+      + `<code>${dev.toFixed(4)} Å</code>，每个原子都落在同种原子的位置上 —— <b>${lbl} 是对称操作</b>。`;
+  } else {
+    el.innerHTML = `已完成 <b>${lbl}</b> 操作。最大偏差 <code>${dev.toFixed(3)} Å</code>，`
+      + `结构无法与原分子重合 —— <b>${lbl} 不是对称操作</b>。`;
+  }
+  el.style.display = 'block';
+  const tip = document.getElementById('opTip');
+  if(tip) tip.style.display = 'none';
+}
+
+let animToken = 0;
+function playOp(op, key){
+  const mol = S.mol;
+  if(!mol) return;
+  if(key) setHighlight(key);
+  const token = ++animToken;
+  const dur = op.kind==='center' ? 1.05 : (op.kind==='sn' ? 1.9 : 1.35);
+  anim = {op, t:0, dur, token};
+  S.ghost = true;
+  const base = mol.atoms.map(a=>a.p);
+  const started = performance.now();
+
+  function step(){
+    if(token !== animToken) return;
+    const el = (performance.now()-started)/1000;
+    const t = clamp(el/dur, 0, 1);
+    const e = t<0.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2;   // easeInOutQuad
+    S.pos = base.map(p=>transformOp(op, p, e));
+    dirty = true;
+    if(t < 1){
+      requestAnimationFrame(step);
+    } else {
+      S.pos = base.slice();
+      S.ghost = false;
+      anim = null;
+      dirty = true;
+      showOpResult(op);
+    }
+  }
+  requestAnimationFrame(step);
+}
+
+/* ============================================================
+   10. 渲染循环
+   ============================================================ */
+let lastTs = 0;
+function loop(ts){
+  const dt = Math.min((ts-lastTs)/1000, 0.05);
+  lastTs = ts;
+  if(S.spin && !anim){ S.yaw += dt*0.5; dirty = true; }
+  if(dirty){ draw(); dirty = false; }
+  requestAnimationFrame(loop);
+}
+/* ============================================================
+   11. 分子半径 / 目录 / 面板
+   ============================================================ */
+const state = { pg:null, molId:null };
+
+function molsOf(pg){ return MOLS.filter(m=>m.pg===pg); }
+function radiusOf(m){
+  let r=1;
+  m.atoms.forEach(a=>{ r=Math.max(r, len(a.p)+EL[a.el].r); });
+  return r;
+}
+function centroidOf(m){
+  let c=[0,0,0];
+  m.atoms.forEach(a=>{ c=add(c,a.p); });
+  return mul(c, 1/Math.max(1,m.atoms.length));
+}
+
+function renderCatalog(){
+  const box = document.getElementById('catalog');
+  let html = '', first = true;
+  FAM_ORDER.forEach(fam=>{
+    const pgs = PG_ORDER.filter(pg=>PG_INFO[pg].fam===fam);
+    if(!pgs.length) return;
+    const total = pgs.reduce((s,pg)=>s+molsOf(pg).length,0);
+    html += `<div class="fam${first?' open':''}" data-fam="${fam}">
+      <button type="button"><span class="caret">▶</span><span>${FAM_LABEL[fam]}</span><span class="cnt">${total}</span></button>
+      <div class="fam-body">`;
+    pgs.forEach(pg=>{
+      const list = molsOf(pg);
+      html += `<div class="pg-block" data-pg="${pg}">
+        <button type="button" class="pg-head${list.length?'':' empty'}" data-pg="${pg}">
+          <span class="sym">${pgHTML(pg)}</span>
+          <span class="cnt">${list.length}</span>
+        </button>`;
+      /* 同点群分子直接平铺为一级可点选项，不必再进右侧面板切换 */
+      if(list.length){
+        html += `<div class="mol-chips">` + list.map(m=>
+          `<button type="button" class="mol-chip" data-mol="${m.id}" title="${m.name} · ${m.f}">${m.name}</button>`
+        ).join('') + `</div>`;
+      }
+      html += `</div>`;
+    });
+    html += `</div></div>`;
+    first = false;
+  });
+  box.innerHTML = html;
+
+  box.addEventListener('click', e=>{
+    const famBtn = e.target.closest('.fam > button');
+    if(famBtn){ famBtn.parentElement.classList.toggle('open'); return; }
+    const chip = e.target.closest('.mol-chip');
+    if(chip){ loadMol(chip.dataset.mol); return; }
+    const head = e.target.closest('.pg-head');
+    if(head && !head.classList.contains('empty')) selectPG(head.dataset.pg);
+  });
+}
+
+function markCatalog(){
+  document.querySelectorAll('.mol-chip').forEach(b=>{
+    b.classList.toggle('active', b.dataset.mol === state.molId);
+  });
+  document.querySelectorAll('.pg-block').forEach(bl=>{
+    bl.classList.toggle('active', !!bl.querySelector('.mol-chip.active'));
+  });
+  document.querySelectorAll('.fam').forEach(f=>{
+    if(f.querySelector('.pg-block.active')) f.classList.add('open');
+  });
+  /* 当前分子滚入视野（长列表里点选后不至于跑到屏幕外） */
+  const cur = document.querySelector('.mol-chip.active');
+  const pane = document.getElementById('catalog');
+  if(cur && pane && pane.scrollHeight > pane.clientHeight + 4){
+    const pr = pane.getBoundingClientRect(), cr = cur.getBoundingClientRect();
+    if(cr.top < pr.top) pane.scrollTop -= (pr.top - cr.top) + 10;
+    else if(cr.bottom > pr.bottom) pane.scrollTop += (cr.bottom - pr.bottom) + 10;
+  }
+}
+
+function selectPG(pg){
+  const list = molsOf(pg);
+  if(!list.length) return;
+  state.pg = pg;
+  loadMol(list[0].id);
+}
+
+function loadMol(id){
+  const m = MOLS.find(x=>x.id===id);
+  if(!m) return;
+  animToken++;
+  anim = null;
+  S.mol = m;
+  /* 对称元素由几何推导得出（完整、自证），首次访问时计算并缓存 */
+  m.sym = symOf(m);
+  S.pos = m.atoms.map(a=>a.p);
+  S.hi = null;
+  S.ghost = false;
+  /* 少数分子的最佳观察角度不同（如交错式二茂铁需要立起主轴才看得清错开角） */
+  if(m.view){
+    if(m.view.yaw   != null) S.yaw   = m.view.yaw;
+    if(m.view.pitch != null) S.pitch = m.view.pitch;
+    if(m.view.zoom  != null) S.zoom  = m.view.zoom;
+  }
+  S.radius = radiusOf(m);
+  S.center = centroidOf(m);
+  S.ball = m.atoms.length > 40 ? 0.56 : (m.atoms.length > 24 ? 0.84 : 1);
+  state.molId = id;
+  state.pg = m.pg;
+  const r = document.getElementById('opResult');
+  r.className = 'result'; r.style.display='none';
+  const tip = document.getElementById('opTip');
+  if(tip) tip.style.display='block';
+  updateHUD();
+  renderPanel();
+  markCatalog();
+  dirty = true;
+}
+
+function updateHUD(){
+  const m = S.mol;
+  if(!m) return;
+  document.getElementById('hudPg').innerHTML = pgHTML(m.pg);
+  document.getElementById('hudName').textContent = m.name + ' · ' + m.f;
+  document.getElementById('pgMark').textContent = m.pg;
+  document.getElementById('molCount').textContent = MOLS.length + ' 个分子 · ' + PG_ORDER.length + ' 个点群';
+}
+
+function setHighlight(key){
+  S.hi = key || null;
+  document.querySelectorAll('.sym-row').forEach(r=>{
+    r.classList.toggle('on', r.dataset.key === key);
+  });
+  dirty = true;
+}
+
+/* 对称元素分组 */
+/* 课本写法的完整元素式子：C₆ · 6C₂ · 7σ · i */
+function symFormulaHTML(m){
+  const s = m.sym || {};
+  const axes = s.axes || [];
+  const sb = n => `<sub>${n}</sub>`;
+  const mains = axes.filter(a=>a.cls==='main');
+  const perps = axes.filter(a=>a.cls!=='main');
+  const parts = [];
+  /* 线性分子：∞ 个元素没法按数量点算，按课本写法单独输出 */
+  if(s.linear){
+    const hasH = (s.planes||[]).some(p=>p.cls==='h');
+    parts.push('C'+sb('∞'));
+    if(s.center) parts.push('∞C'+sb(2));
+    if(hasH) parts.push('σ'+sb('h'));
+    parts.push('∞σ'+sb('v'));
+    if(s.center) parts.push('i');
+    return `<div class="sym-formula"><span class="cap">全部独立对称元素</span>`
+         + parts.join(' · ') + `</div>`;
+  }
+  /* 旋转轴按阶数合并计数：D2h 写 3C₂（不是 C₂ · 2C₂），D3h 写 C₃ · 3C₂ */
+  const gp={};
+  axes.forEach(a=>{ gp[a.n]=(gp[a.n]||0)+1; });
+  Object.keys(gp).map(Number).sort((a,b)=>b-a).forEach(n=>{
+    parts.push((gp[n]>1?gp[n]:'')+'C'+sb(n));
+  });
+  const gs={};
+  (s.sn||[]).forEach(x=>{ gs[x.n]=(gs[x.n]||0)+1; });
+  Object.keys(gs).map(Number).sort((a,b)=>a-b).forEach(n=>{
+    parts.push((gs[n]>1?gs[n]:'')+'S'+sb(n));
+  });
+  const np = (s.planes||[]).length;
+  if(np) parts.push((np>1?np:'')+'σ');
+  if(s.center) parts.push('i');
+  return `<div class="sym-formula"><span class="cap">全部独立对称元素</span>`
+       + (parts.length ? parts.join(' · ') : '仅 E')
+       + `</div>`;
+}
+
+function symGroups(m){
+  const s = m.sym, out = [];
+  const mains = (s.axes||[]).filter(a=>a.cls==='main');
+  const perps = (s.axes||[]).filter(a=>a.cls!=='main');
+  const hP = (s.planes||[]).filter(p=>p.cls==='h');
+  const vP = (s.planes||[]).filter(p=>p.cls==='v');
+  const dP = (s.planes||[]).filter(p=>p.cls==='d');
+
+  if(mains.length){
+    const ax = mains[0];
+    out.push({key:'cls_axis_main',
+      tag: ax.n>90 ? 'C<sub>∞</sub>' : 'C<sub>'+ax.n+'</sub>',
+      label: ax.n>90 ? '键轴 · ∞ 重旋转轴（转任意角度都重合）'
+           : (mains.length>1 ? '主轴 · 共 '+mains.length+' 条' : '主轴'),
+      color: AXIS_COLOR[ax.n]||'#666',
+      op:{kind:'axis', n: ax.n>90?2:ax.n, dir:ax.dir, inf:ax.n>90}});
+  }
+  /* 次轴按阶数分行：D3d 是 3 条 C₂，Oh 是 4 条 C₃ + 6 条 C₂，不能混成一行 */
+  const perpByN = {};
+  perps.forEach(a=>{ (perpByN[a.n]=perpByN[a.n]||[]).push(a); });
+  Object.keys(perpByN).map(Number).sort((a,b)=>b-a).forEach(n=>{
+    const arr = perpByN[n];
+    out.push({key:'cls_axis_n'+n,
+      tag:'C<sub>'+n+'</sub>',
+      label:'⊥ 主轴 · 共 '+arr.length+' 条',
+      color:AXIS_COLOR[n]||AXIS_COLOR[2],
+      op:{kind:'axis', n, dir:arr[0].dir}});
+  });
+  /* 映轴按阶数分行 */
+  const snByN = {};
+  (s.sn||[]).forEach(x=>{ (snByN[x.n]=snByN[x.n]||[]).push(x); });
+  Object.keys(snByN).map(Number).forEach(n=>{
+    const arr = snByN[n];
+    out.push({key:'cls_sn',
+      tag:'S<sub>'+n+'</sub>',
+      label:'映轴（旋转后反映）'+(arr.length>1?' · 共 '+arr.length+' 条':''),
+      color:'#b04fd0', op:{kind:'sn', n, dir:arr[0].dir}});
+  });
+  if(hP.length) out.push({key:'cls_plane_h', tag:'σ<sub>h</sub>',
+    label: hP[0].inf ? '垂直于键轴的镜面 · 有 i 才有它'
+         : '水平镜面 · 共 '+hP.length+' 个', color:PLANE_COLOR,
+    op:{kind:'plane', normal:hP[0].normal, pt:hP[0].pt}});
+  if(vP.length) out.push({key:'cls_plane_v', tag:'σ<sub>v</sub>',
+    label: vP[0].inf ? '含轴镜面 · 无穷多个（画 1 个代表）'
+         : '垂直镜面 · 共 '+vP.length+' 个', color:PLANE_COLOR,
+    op:{kind:'plane', normal:vP[0].normal, pt:vP[0].pt}});
+  if(dP.length) out.push({key:'cls_plane_d', tag:'σ<sub>d</sub>',
+    label:'对角镜面 · 共 '+dP.length+' 个', color:PLANE_COLOR,
+    op:{kind:'plane', normal:dP[0].normal, pt:dP[0].pt}});
+  if(s.center) out.push({key:'cls_center', tag:'i', label:'反演中心', color:CENTER_COLOR,
+    op:{kind:'center', center:s.center}});
+  return out;
+}
+
+function renderPanel(){
+  const m = S.mol;
+  if(!m) return;
+  document.getElementById('molTitle').textContent = m.name;
+  document.getElementById('molSub').innerHTML =
+    `<span class="fml">${m.f}</span> &nbsp;·&nbsp; ${m.en}`;
+  document.getElementById('pgBadge').innerHTML =
+    `${pgHTML(m.pg)}<small>${m.geo || (PG_INFO[m.pg] ? PG_INFO[m.pg].cn : '')}</small>`;
+  document.getElementById('molNote').textContent = m.note;
+
+  /* 对称性推论：手性 / 极性 */
+  const CHIRAL = ['C1','C2','C3','C4','C5','C6','D2','D3','D4','D5','D6','T','O','I'];
+  const POLAR  = ['C1','Cs','C2','C3','C4','C5','C6','C2v','C3v','C4v','C5v','C6v','C∞v'];
+  const isChiral = CHIRAL.includes(m.pg);
+  const isPolar  = POLAR.includes(m.pg);
+  document.getElementById('symTags').innerHTML =
+      `<span class="tag ${isChiral?'yes':'no'}">${isChiral?'手性分子 · 可有旋光性':'非手性 · 含 σ / i'}</span>`
+    + `<span class="tag ${isPolar?'yes':'no'}">${isPolar?'有偶极矩':'偶极矩为 0'}</span>`;
+
+  /* 同点群其他分子 */
+  const sibs = molsOf(m.pg).filter(x=>x.id!==m.id);
+  const listBox = document.getElementById('symList');
+  document.getElementById('sibBox').innerHTML = sibs.length
+    ? `<div class="sib-row">同点群：` + sibs.map(x=>
+        `<button type="button" class="sib" data-mol="${x.id}">${x.name}</button>`).join('') + `</div>`
+    : '';
+  let sibHTML = '';
+
+  const groups = symGroups(m);
+  let html = sibHTML + symFormulaHTML(m);
+  if(!groups.length){
+    html += `<div class="empty-note">除恒等操作 E 外，无任何对称元素。</div>`;
+  } else {
+    html += groups.map(g=>`
+      <div class="sym-row" data-key="${g.key}">
+        <span class="sym-tag" style="color:${g.color}">${g.tag}</span>
+        <span class="sym-lbl">${g.label}</span>
+        <span class="sym-act">
+          <button type="button" class="mini" data-play="${g.key}" title="播放该对称操作">▶</button>
+        </span>
+      </div>`).join('');
+  }
+  const ps = PG_SYM[m.pg];
+  if(ps){
+    html += `<div class="sym-full">群阶 <b>${ps.order}</b>　全部操作：${ps.list}</div>`;
+  }
+  listBox.innerHTML = html;
+
+  /* 事件 */
+  document.querySelectorAll('#sibBox .sib').forEach(b=>{
+    b.addEventListener('click', ()=>loadMol(b.dataset.mol));
+  });
+  listBox.querySelectorAll('.sym-row').forEach(row=>{
+    row.addEventListener('click', e=>{
+      if(e.target.dataset.play !== undefined) return;
+      const k = row.dataset.key;
+      setHighlight(S.hi === k ? null : k);
+    });
+  });
+  listBox.querySelectorAll('[data-play]').forEach(btn=>{
+    btn.addEventListener('click', e=>{
+      e.stopPropagation();
+      const g = groups.find(x=>x.key === btn.dataset.play);
+      if(g) playOp(g.op, g.key);
+    });
+  });
+}
+
+/* ============================================================
+   12. 画布交互
+   ============================================================ */
+let drag = null;
+cv.addEventListener('pointerdown', e=>{
+  drag = {x:e.clientX, y:e.clientY, yaw:S.yaw, pitch:S.pitch};
+  cv.classList.add('grabbing');
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', e=>{
+  if(!drag) return;
+  S.yaw = drag.yaw + (e.clientX-drag.x)*0.0085;
+  S.pitch = clamp(drag.pitch + (e.clientY-drag.y)*0.0075, -1.45, 1.45);
+  dirty = true;
+});
+cv.addEventListener('pointerup', e=>{
+  drag = null;
+  cv.classList.remove('grabbing');
+  try{ cv.releasePointerCapture(e.pointerId); }catch(_){}
+});
+cv.addEventListener('wheel', e=>{
+  e.preventDefault();
+  S.zoom = clamp(S.zoom * (e.deltaY>0 ? 0.92 : 1.08), 0.45, 3.2);
+  dirty = true;
+}, {passive:false});
+cv.addEventListener('dblclick', ()=>{ resetView(); });
+
+function resetView(){
+  S.yaw = -0.38; S.pitch = 0.24; S.zoom = 1;
+  dirty = true;
+}
+
+/* ============================================================
+   13. 工具栏
+   ============================================================ */
+document.getElementById('btnSpin').addEventListener('click', function(){
+  S.spin = !S.spin;
+  this.classList.toggle('on', S.spin);
+  dirty = true;
+});
+document.getElementById('btnReset').addEventListener('click', resetView);
+
+/* 全局开关：轴 / 面 / 中心 */
+(function(){
+  const bar = document.createElement('div');
+  bar.className = 'toggles';
+  bar.innerHTML = `
+    <button type="button" class="tg on" data-t="axes">轴</button>
+    <button type="button" class="tg on" data-t="planes">面</button>
+    <button type="button" class="tg on" data-t="center">i</button>`;
+  const secT = document.querySelectorAll('.sec-t')[0];
+  secT.appendChild(bar);
+  bar.addEventListener('click', e=>{
+    const b = e.target.closest('.tg');
+    if(!b) return;
+    const k = b.dataset.t;
+    S.show[k] = !S.show[k];
+    b.classList.toggle('on', S.show[k]);
+    dirty = true;
+  });
+})();
+
+/* ============================================================
+   14. 判定向导
+   ============================================================ */
+const WIZ = {
+  start: {
+    q:'分子是线型的吗？',
+    hint:'所有原子是否共线。例如 HCl、CO、CO₂、HCN、C₂H₂。',
+    opts:[
+      {t:'是，全部原子共线', next:'linear'},
+      {t:'否，分子有立体构型', next:'highAxis'}
+    ]
+  },
+  linear: {
+    q:'线性分子中是否存在反演中心 i？',
+    hint:'对称的线性分子（CO₂、N₂、C₂H₂）中心有 i；异核双原子（HCl、CO、HCN）没有。',
+    opts:[
+      {t:'有 i（两端相同）', r:'D∞h'},
+      {t:'没有 i（两端不同）', r:'C∞v'}
+    ]
+  },
+  highAxis: {
+    q:'是否存在两条以上 Cₙ 轴（n ≥ 3）？',
+    hint:'这相当于问：分子骨架是否具有正多面体（正四面体 / 正八面体 / 正二十面体）的对称性。如 CH₄、SF₆、C₆₀。',
+    opts:[
+      {t:'是，有不止一条高阶轴', next:'poly'},
+      {t:'否，最多只有一条主轴', next:'mainAxis'}
+    ]
+  },
+  poly: {
+    q:'属于哪一类多面体的对称性？',
+    hint:'按标志性对称元素判断。',
+    opts:[
+      {t:'4 条 C₃ 轴 + 3 条 S₄（正四面体）', next:'tetra'},
+      {t:'3 条 C₄ 轴（正八面体 / 立方体）', next:'octa'},
+      {t:'6 条 C₅ 轴（正二十面体）', next:'ico'}
+    ]
+  },
+  tetra: {
+    q:'正四面体骨架中是否有 σd 或 i？',
+    hint:'CH₄、CCl₄ 有 6 个 σd；完全对称但无镜面时降为 T。',
+    opts:[{t:'有 σd（无 i）', r:'Td'},{t:'有 i', r:'Th'},{t:'两者都无', r:'T'}]
+  },
+  octa: {
+    q:'是否有反演中心 i（或 σh）？',
+    hint:'SF₆ 有 i，属 Oh；去掉 i 则为 O（如手性的 [M(en)₃] 型八面体片段）。',
+    opts:[{t:'有 i / σh', r:'Oh'},{t:'没有 i', r:'O'}]
+  },
+  ico: {
+    q:'是否有反演中心 i？',
+    hint:'C₆₀、B₁₂H₁₂²⁻ 有 i，属 Ih。',
+    opts:[{t:'有 i', r:'Ih'},{t:'没有 i', r:'I'}]
+  },
+  mainAxis: {
+    q:'是否至少存在一条 Cₙ 轴（n ≥ 2）？',
+    hint:'寻找旋转轴：绕它转 360°/n 后分子与自身重合。注意 C₁ 意味着连一条轴也没有。',
+    opts:[{t:'没有 Cn 轴', next:'noAxis'},{t:'有，记最高次为 Cn', next:'perpC2'}]
+  },
+  noAxis: {
+    q:'是否有镜面 σ？',
+    hint:'若连镜面也没有，再看有没有反演中心。',
+    opts:[{t:'有 σ', r:'Cs'},{t:'没有 σ', next:'checkI'}]
+  },
+  checkI: {
+    q:'是否有反演中心 i？',
+    hint:'每个原子沿中心反向延长等距处是否有同种原子。',
+    opts:[{t:'有 i', r:'Ci'},{t:'也没有', r:'C1'}]
+  },
+  perpC2: {
+    q:'垂直于主轴 Cₙ 的 C₂ 轴有几条？',
+    hint:'数量恰好等于 n 时进入 D 族；一条都没有则是 C 族。',
+    opts:[{t:'有 n 条（等于主轴阶数）', next:'dFamily'},{t:'没有（或不是 n 条）', next:'cFamily'}]
+  },
+  dFamily: {
+    q:'此分子有 σh（垂直于主轴的镜面）吗？',
+    hint:'有 σh → Dnh；没有 σh 但有 n 个 σd → Dnd；都没有 → Dn。',
+    opts:[{t:'有 σh', next:'askN_dh'},{t:'无 σh，有 σd', next:'askN_dd'},{t:'两者都无', next:'askN_dn'}]
+  },
+  /* —— 主轴阶数（决定具体点群） —— */
+  askN_dh: {
+    q:'主轴 Cₙ 的 n 是几？',
+    hint:'数一数垂直于主轴的 C₂ 轴，个数就等于 n；也可以看环绕一周有几个等价的配体。',
+    opts:[{t:'n = 2 → D₂ₕ（如乙烯）', r:'D2h'},{t:'n = 3 → D₃ₕ（如 BF₃）', r:'D3h'},
+          {t:'n = 4 → D₄ₕ（如 XeF₄）', r:'D4h'},{t:'n = 5 → D₅ₕ（如二茂铁）', r:'D5h'},
+          {t:'n = 6 → D₆ₕ（如苯）', r:'D6h'}]
+  },
+  askN_dd: {
+    q:'主轴 Cₙ 的 n 是几？',
+    hint:'σd 的个数与 n 相等，且不存在 σh。',
+    opts:[{t:'n = 2 → D₂d（如丙二烯）', r:'D2d'},{t:'n = 3 → D₃d（如交错式乙烷）', r:'D3d'},
+          {t:'n = 4 → D₄d', r:'D4d'},{t:'n = 5 → D₅d（如交错式二茂铁）', r:'D5d'}]
+  },
+  askN_dn: {
+    q:'主轴 Cₙ 的 n 是几？',
+    hint:'有 n 条 C₂⊥Cn，但没有任何镜面 —— 这类点群都是手性的。',
+    opts:[{t:'n = 2 → D₂', r:'D2'},{t:'n = 3 → D₃（如 [Co(en)₃]³⁺）', r:'D3'},
+          {t:'n = 4 → D₄', r:'D4'},{t:'n = 5 → D₅', r:'D5'}]
+  },
+  askN_v: {
+    q:'主轴 Cₙ 的 n 是几？',
+    hint:'σv 的个数正好等于 n，可以数镜面。',
+    opts:[{t:'n = 2 → C₂ᵥ（如水）', r:'C2v'},{t:'n = 3 → C₃ᵥ（如氨）', r:'C3v'},
+          {t:'n = 4 → C₄ᵥ（如 SF₅Cl）', r:'C4v'},{t:'n = 5 → C₅ᵥ', r:'C5v'},
+          {t:'n = 6 → C₆ᵥ', r:'C6v'}]
+  },
+  askN_h: {
+    q:'主轴 Cₙ 的 n 是几？',
+    hint:'有 σh 但没有任何 σv 时进入 Cnh。',
+    opts:[{t:'n = 2 → C₂ₕ（如反式二氯乙烯）', r:'C2h'},{t:'n = 3 → C₃ₕ（如硼酸）', r:'C3h'},
+          {t:'n = 4 → C₄ₕ', r:'C4h'},{t:'n = 6 → C₆ₕ', r:'C6h'}]
+  },
+  askN_s: {
+    q:'映轴 S₂ₙ 的阶数 n 是几？',
+    hint:'S₄ 是这类点群里最常见的，如某些扭曲的四配位配合物。',
+    opts:[{t:'S₄', r:'S4'},{t:'S₆', r:'S6'},{t:'S₈', r:'S8'}]
+  },
+  askN_n: {
+    q:'主轴 Cₙ 的 n 是几？',
+    hint:'只有一条 Cₙ 轴，无镜面、无反演中心、无映轴 —— 手性分子。',
+    opts:[{t:'n = 2 → C₂（如 H₂O₂）', r:'C2'},{t:'n = 3 → C₃（如 CF₃-CCl₃ 错开 30°）', r:'C3'},
+          {t:'n = 4 → C₄', r:'C4'},{t:'n = 5 → C₅', r:'C5'}]
+  },
+  cFamily: {
+    q:'此分子的镜面 / 映轴情况是？',
+    hint:'σh 垂直于主轴；σv 包含主轴。',
+    opts:[{t:'有 σh', next:'askN_h'},{t:'无 σh，有 σv', next:'askN_v'},
+          {t:'无任何镜面，但有 S₂ₙ', next:'askN_s'},{t:'无镜面也无映轴', next:'askN_n'}]
+  }
+};
+
+const WIZ_DESC = {
+  'C1':'没有任何对称元素（除恒等 E）。分子是手性的，也是"最不对称"的。构型本身没有专门名称。',
+  'Ci':'只有一个反演中心。注意：i 并不蕴含 C₂ 或 σ。',
+  'Cs':'只有一个镜面。分子是平面的或有一张对称面，但无轴无中心。',
+  'C∞v':'C∞ 主轴 + ∞ 个 σv，无 i。所有异核双原子与不对称线性分子。',
+  'D∞h':'C∞ 主轴 + i + σh + ∞ 个 C₂⊥。所有同核/对称线性分子。',
+  'C2':'只有一条 C₂ 轴，无镜面无 i —— 手性点群。',
+  'C3':'只有一条 C₃ 轴，无镜面无 i —— 手性点群。',
+  'C2v':'C₂ + 2σv。最常见的点群之一。注意构型可以不同：水、SO₂ 是弯曲形，CH₂Cl₂ 是四面体形，但对称元素组合相同。',
+  'C3v':'C₃ + 3σv。三角锥分子：NH₃、CHCl₃、PCl₃。',
+  'C4v':'C₄ + 4σv。四方锥：SF₅Cl、BrF₅。',
+  'C2h':'C₂ + σh + i。平面反式构型的典型点群。',
+  'C3h':'C₃ + σh（自动含 S₃）。平面三角且三个配体不产生 C₂ 时出现。',
+  'D2h':'3C₂ + 3σ + i。平面矩形骨架：乙烯、萘、对二氯苯。',
+  'D3h':'C₃ + 3C₂ + σh。平面三角：BF₃、PCl₅、重叠式乙烷。',
+  'D4h':'C₄ + 4C₂ + σh + i。平面四方：XeF₄、[PtCl₄]²⁻。',
+  'D5h':'C₅ + 5C₂ + σh。重叠式二茂铁、环戊二烯基阴离子。',
+  'D6h':'C₆ + 6C₂ + σh + i。苯是它的教科书代表。',
+  'D2d':'S₄ + 2C₂ + 2σd，无 σh。丙二烯、环辛四烯。',
+  'D3d':'C₃ + 3C₂ + 3σd + i。交错式乙烷、椅式环己烷。',
+  'Td':'正四面体：4C₃ + 3S₄ + 6σd，无 C₄ 无 i。CH₄、CCl₄、[SO₄]²⁻。',
+  'Oh':'正八面体：3C₄ + 4C₃ + 6C₂ + 3σh + 6σd + i。SF₆、[Fe(CN)₆]³⁻。',
+  'Ih':'正二十面体：6C₅ + 10C₃ + 15C₂ + 15σ + i。C₆₀、B₁₂H₁₂²⁻。',
+  'T':'正四面体的纯旋转群：4C₃ + 3C₂，无镜面 —— 手性。',
+  'Th':'4C₃ + 3C₂ + 3σh + i。',
+  'O':'正八面体的纯旋转群：3C₄ + 4C₃ + 6C₂，无镜面 —— 手性。',
+  'I':'正二十面体的纯旋转群，无镜面 —— 手性。',
+  'Dn':'Cn + nC₂⊥，无镜面 —— 手性。（如 [Co(en)₃]³⁺）',
+  'Cn':'只有一条 Cn 轴 —— 手性。',
+  'S2n':'只有一条 S₂ₙ 映轴（如 S₄），既无 Cn 也无 σ。',
+  'Dnh':'Cn + nC₂ + σh。',
+  'Dnd':'Cn + nC₂ + nσd，无 σh。',
+  'Cnh':'Cn + σh。',
+  'Cnv':'Cn + nσv。'
+};
+
+let wizPath = [];
+function openWizard(){
+  wizPath = [];
+  document.getElementById('modalWizard').classList.add('show');
+  renderWizard('start');
+}
+function renderWizard(node){
+  const box = document.getElementById('wizBody');
+  let crumb = '';
+  if(wizPath.length){
+    const shown = wizPath.slice(-3);
+    crumb = `<div class="wiz-crumb">`
+      + (wizPath.length>3 ? `<span>…前 ${wizPath.length-3} 步</span>` : '')
+      + shown.map(p=>{
+          const t = p.label || '';
+          return `<span>${t.length>14 ? t.slice(0,14)+'…' : t}</span>`;
+        }).join('')
+      + `</div>`;
+  }
+
+  if(node.charAt(0)==='#'){
+    /* 结果页 */
+    const pg = node.slice(1);
+    const has = molsOf(pg).length > 0;
+    box.innerHTML = crumb + `
+      <div class="wiz-done">
+        <div class="big">${pgHTML(pg)}</div>
+        <h4>${PG_INFO[pg] ? PG_INFO[pg].cn : '判定结果'}</h4>
+        <p>${WIZ_DESC[pg] || ''}</p>
+        ${has
+          ? `<button type="button" class="btn btn-primary" id="wizGo">查看对应模型 →</button>`
+          : `<button type="button" class="btn" disabled style="opacity:.55;cursor:default">本页暂无该点群的模型</button>`}
+        <div class="wiz-nav">
+          <button type="button" class="btn" id="wizBack">← 返回上一步</button>
+          <button type="button" class="btn" id="wizRestart">重新开始</button>
+        </div>
+      </div>`;
+    if(has){
+      document.getElementById('wizGo').addEventListener('click', ()=>{
+        selectPG(pg);
+        document.getElementById('modalWizard').classList.remove('show');
+      });
+    }
+    document.getElementById('wizBack').addEventListener('click', ()=>{
+      wizPath.pop();
+      renderWizard(wizPath.length ? wizPath[wizPath.length-1].node : 'start');
+      wizPath.pop();
+    });
+    document.getElementById('wizRestart').addEventListener('click', ()=>{ wizPath=[]; renderWizard('start'); });
+    return;
+  }
+
+  const n = WIZ[node];
+  box.innerHTML = crumb + `
+    <p class="wiz-q">${n.q}</p>
+    <p class="wiz-hint">${n.hint}</p>
+    <div class="wiz-opts">
+      ${n.opts.map((o,i)=>`<button type="button" class="wiz-opt" data-i="${i}">
+        <span class="k">${String.fromCharCode(65+i)}</span>
+        <span class="tx">${o.t}</span>
+      </button>`).join('')}
+    </div>
+    ${wizPath.length ? `<div class="wiz-nav"><button type="button" class="btn" id="wizBack">← 上一步</button></div>` : ''}`;
+
+  box.querySelectorAll('.wiz-opt').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      const o = n.opts[+b.dataset.i];
+      wizPath.push({label:o.t, node: o.r ? '#'+o.r : o.next});
+      renderWizard(o.r ? '#'+o.r : o.next);
+    });
+  });
+  const back = document.getElementById('wizBack');
+  if(back){
+    back.addEventListener('click', ()=>{
+      wizPath.pop();
+      const prev = wizPath.length ? wizPath[wizPath.length-1].node : 'start';
+      if(wizPath.length) wizPath.pop();
+      renderWizard(prev.charAt(0)==='#' ? prev : (wizPath.length? prev : 'start'));
+    });
+  }
+}
+
+/* 弹层通用关闭 */
+document.querySelectorAll('[data-close]').forEach(b=>{
+  b.addEventListener('click', ()=> b.closest('.modal').classList.remove('show'));
+});
+document.querySelectorAll('.modal').forEach(m=>{
+  m.addEventListener('click', e=>{ if(e.target===m) m.classList.remove('show'); });
+});
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape') document.querySelectorAll('.modal.show').forEach(m=>m.classList.remove('show'));
+});
+document.getElementById('btnWizard').addEventListener('click', openWizard);
+document.getElementById('btnAbout').addEventListener('click', ()=>{
+  document.getElementById('modalAbout').classList.add('show');
+});
+
+/* ============================================================
+   15. 启动
+   ============================================================ */
+resizeCanvas();
+window.addEventListener('resize', ()=>{ resizeCanvas(); });
+renderCatalog();
+selectPG('C2v');
+requestAnimationFrame(loop);
+
+/* 后台逐个预计算对称元素：首屏只算当前分子，其余在空闲时补齐，
+   避免用户第一次点到 C₆₀ / 二茂铁这类分子时等待。用 requestIdleCallback
+   让出主线程，拖动旋转时不会被预热打断 */
+(function warm(i){
+  if(i >= MOLS.length) return;
+  const run = ()=>{
+    try{ symOf(MOLS[i]); }catch(e){ /* 单个失败不影响其余 */ }
+    setTimeout(()=>warm(i+1), 16);
+  };
+  if(window.requestIdleCallback) requestIdleCallback(run, {timeout:220});
+  else setTimeout(run, 24);
+})(0);
+</script>
+</body>
+</html>
